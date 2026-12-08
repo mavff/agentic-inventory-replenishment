@@ -16,6 +16,7 @@ from psycopg import sql
 from psycopg.rows import TupleRow
 
 from mercearia.config import PROJECT_ROOT, DatabaseSettings
+from tests.integration.helpers import Shelf, create_shelf
 
 
 @pytest.fixture(scope="session")
@@ -48,3 +49,9 @@ def admin(database_conninfo: str) -> Iterator[psycopg.Connection[TupleRow]]:
     """Conexão de administrador em autocommit, para preparar e conferir dados."""
     with psycopg.connect(database_conninfo, autocommit=True) as connection:
         yield connection
+
+
+@pytest.fixture
+def shelf(admin: psycopg.Connection[TupleRow]) -> Shelf:
+    """Par local x produto novo para o teste (veja helpers.create_shelf)."""
+    return create_shelf(admin)

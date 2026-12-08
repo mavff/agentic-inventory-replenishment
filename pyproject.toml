@@ -28,6 +28,7 @@ include = ["mercearia*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "--import-mode=importlib -ra --strict-markers"
 markers = [
     "integration: precisa do PostgreSQL do docker-compose",

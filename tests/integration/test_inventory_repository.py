@@ -1,11 +1,9 @@
 """Testes do adaptador PostgreSQL do estoque, sempre com o papel merc_domain."""
 
 import threading
-from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from uuid import uuid4
 
 import psycopg
 import pytest
@@ -31,13 +29,8 @@ from mercearia.inventory.ports import (
     MovementRecorded,
     SaleRecorded,
 )
-from mercearia.shared.types import (
-    CountId,
-    FactTime,
-    LocationId,
-    MovementId,
-    ProductId,
-)
+from mercearia.shared.types import CountId, FactTime, MovementId
+from tests.integration.helpers import Repository, Shelf, in_transaction, on_hand
 
 pytestmark = pytest.mark.integration
 
@@ -46,78 +39,6 @@ MORNING = datetime(2026, 1, 5, 11, 0, tzinfo=UTC)  # 08:00 na loja
 LATE_SALE_AT = datetime(2026, 1, 5, 21, 50, tzinfo=UTC)  # 18:50 na loja
 COUNT_AT = datetime(2026, 1, 5, 22, 0, tzinfo=UTC)  # 19:00 na loja
 NEXT_MORNING = datetime(2026, 1, 6, 11, 0, tzinfo=UTC)  # 08:00 do dia seguinte
-FAR_FUTURE = datetime(2026, 12, 31, 23, 0, tzinfo=UTC)
-
-Repository = PostgresInventoryRepository
-
-
-@dataclass(frozen=True)
-class Shelf:
-    """Um par local x produto novo, isolado dos outros testes."""
-
-    location_id: LocationId
-    product_id: ProductId
-    tag: str
-
-
-def _new_id(admin: psycopg.Connection[TupleRow], query: str, *params: object) -> int:
-    row = admin.execute(query, params).fetchone()
-    assert row is not None
-    new_id: int = row[0]
-    return new_id
-
-
-@pytest.fixture
-def shelf(admin: psycopg.Connection[TupleRow]) -> Shelf:
-    """Cria loja, local e produto próprios e põe o relógio à frente dos fatos."""
-    tag = uuid4().hex[:8]
-    admin.execute(
-        "INSERT INTO core.store_clock (current_at) VALUES (%s)"
-        " ON CONFLICT (id) DO UPDATE"
-        " SET current_at = GREATEST(core.store_clock.current_at, EXCLUDED.current_at)",
-        (FAR_FUTURE,),
-    )
-    store_id = _new_id(
-        admin,
-        "INSERT INTO core.stores (code, name, timezone)"
-        " VALUES (%s, 'Loja de teste', 'America/Sao_Paulo') RETURNING id",
-        f"LJ-{tag}",
-    )
-    location_id = _new_id(
-        admin,
-        "INSERT INTO core.locations (store_id, code, name, kind)"
-        " VALUES (%s, 'VENDA', 'Área de venda', 'SALES_FLOOR') RETURNING id",
-        store_id,
-    )
-    category_id = _new_id(
-        admin,
-        "INSERT INTO core.categories (code, name) VALUES (%s, 'Teste') RETURNING id",
-        f"CAT-{tag}",
-    )
-    product_id = _new_id(
-        admin,
-        "INSERT INTO core.products (sku, name, category_id, shelf_life_days)"
-        " VALUES (%s, 'Produto de teste', %s, 365) RETURNING id",
-        f"SIM-{tag}",
-        category_id,
-    )
-    return Shelf(LocationId(location_id), ProductId(product_id), tag)
-
-
-def in_transaction[T](conninfo: str, action: Callable[[Repository], T]) -> T:
-    """Roda a ação numa transação com o papel do domínio e confirma."""
-    with UnitOfWork(conninfo, DatabaseRole.DOMAIN) as uow:
-        result = action(PostgresInventoryRepository(uow.connection))
-        uow.commit()
-    return result
-
-
-def on_hand(conninfo: str, shelf: Shelf) -> int:
-    balance = in_transaction(
-        conninfo, lambda repo: repo.balance(shelf.location_id, shelf.product_id)
-    )
-    assert balance is not None
-    return balance.on_hand_qty
 
 
 def opening(shelf: Shelf, qty: int = 10) -> OpenStock:
