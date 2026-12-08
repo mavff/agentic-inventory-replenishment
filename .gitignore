@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Segredos e configuração local (a chave do OpenRouter fica no .env)
+.env
+.env.*
+!.env.example
+
+# Saídas geradas pelas execuções de simulação e avaliação
+artifacts/
+reports/runs/
+
+# Editores e sistema
+.vscode/
+.idea/
+.DS_Store

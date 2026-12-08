@@ -1,0 +1,22 @@
+name: mercearia
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18
+    container_name: mercearia-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mercearia}
+      POSTGRES_USER: ${POSTGRES_USER:-merc_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - mercearia-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  mercearia-pgdata:

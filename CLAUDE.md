@@ -1,0 +1,39 @@
+# Contexto do projeto para assistentes de IA
+
+Leia este arquivo antes de alterar o repositório. Responda ao proprietário em português claro. Este arquivo é um mapa de trabalho: os requisitos completos estão em `Prompt_Completo_Mercearia_Autonoma.md` e as decisões de arquitetura em `docs/architecture.md` e `docs/adr/`.
+
+## Objetivo e estado real
+
+- Simulador de mercearia autônoma: agentes pequenos (SLM de ~3–4B) consultam um PostgreSQL real, escolhem ações autorizadas e apresentam propostas de compra verificáveis, aprovadas por um humano. O foco de aprendizado é o harness próprio (contexto, ferramentas, guardas e avaliação) com baixo consumo de tokens.
+- Estado atual: **incremento 0 (esqueleto)**. Existem só o pacote vazio `src/mercearia`, um teste de fumaça e o PostgreSQL do compose. Não há domínio, simulador, agentes nem interface. Não descreva funcionalidades planejadas como prontas. Atualize esta seção ao fim de cada incremento.
+
+## Como trabalhar com o proprietário
+
+- **Arquivo por arquivo:** mostre o conteúdo completo de um arquivo no chat e escreva só depois de um "ok" explícito. Explique a fundo apenas os assuntos complexos (ledger bitemporal, política (R,S), guardas, avaliação); em interface e boilerplate, seja breve.
+- Comandos que alteram o sistema (instalações, containers, migrações, commits) também precisam de "ok".
+- Depois de escrever, rode as verificações e mostre o resultado real, inclusive as falhas.
+- Aplique SOLID e design patterns quando melhorarem a legibilidade e a manutenção; não crie abstrações sem uso.
+
+## Decisões que valem para todo o código
+
+- Identificadores em inglês; docs, UI, prompts e diálogos dos agentes em pt-BR.
+- Arquitetura hexagonal: domínio puro, sem IO; portas (`LLMClient`, `Retriever`, gateways, `Clock`) com adaptadores na infraestrutura.
+- Cada dependência entra no `pyproject.toml` junto com o primeiro código que a usa.
+- O ledger de estoque só recebe INSERT; uma correção é um novo lançamento vinculado ao original; todo registro tem `occurred_at` (fato) e `recorded_at` (disponível).
+- O agente lê apenas as views de `agent_view` (o que a loja sabe no instante simulado). O schema `sim` é exclusivo do simulador e do avaliador.
+- SLMs via API do OpenRouter, só a partir do incremento 5. Os testes usam o `ScriptedLLM`, sem rede.
+- Os dados do piloto são de simulação: nomes reais (Coca-Cola, BIS) com preços, estoques e IDs fictícios (`SIM-*`).
+
+## Comandos
+
+```bash
+docker compose up -d --wait   # PostgreSQL 18 + pgvector em 127.0.0.1:5433
+uv sync                       # ambiente Python 3.12 a partir do uv.lock
+uv run pytest                 # o marcador `integration` exige o banco no ar
+uv run ruff check && uv run ruff format --check
+uv run mypy                   # modo estrito em src/ e tests/
+```
+
+## Segredos
+
+- O `.env` (fora do git) guarda a senha do banco local e, no futuro, a chave do OpenRouter. Nunca exiba esses valores nem os copie para o chat, logs ou commits. O `.env.example` documenta as variáveis.
