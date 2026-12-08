@@ -20,8 +20,12 @@ uv run pytest
 
 ## Documentação
 
-- [Requisitos](Prompt_Completo_Mercearia_Autonoma.md)
+O índice completo está em [docs/](docs/README.md).
+
+- [Requisitos](docs/requirements.md)
 - [Arquitetura](docs/architecture.md)
+- [Funcionamento agêntico](docs/agentic-system.md)
+- [Modelo de dados](docs/database/00-overview.md)
 - [Decisões (ADRs)](docs/adr/)
 
 Preços, estoques, fornecedores e identificadores são dados de

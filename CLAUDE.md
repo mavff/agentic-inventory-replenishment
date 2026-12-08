@@ -1,6 +1,6 @@
 # Contexto do projeto para assistentes de IA
 
-Leia este arquivo antes de alterar o repositório. Responda ao proprietário em português claro. Este arquivo é um mapa de trabalho: os requisitos completos estão em `Prompt_Completo_Mercearia_Autonoma.md` e as decisões de arquitetura em `docs/architecture.md` e `docs/adr/`.
+Leia este arquivo antes de alterar o repositório. Responda ao proprietário em português claro. Este arquivo é um mapa de trabalho: os requisitos completos estão em `docs/requirements.md`; as decisões de arquitetura, em `docs/architecture.md`, `docs/agentic-system.md`, `docs/database/` e `docs/adr/`.
 
 ## Objetivo e estado real
 

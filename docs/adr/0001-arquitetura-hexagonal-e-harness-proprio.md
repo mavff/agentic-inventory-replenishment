@@ -5,7 +5,7 @@
 
 ## Contexto
 
-O projeto precisa que agentes pequenos (SLMs de ~3–4B) tomem decisões de abastecimento verificáveis sobre um PostgreSQL real, com aprovação humana. Os requisitos (`Prompt_Completo_Mercearia_Autonoma.md`) pedem:
+O projeto precisa que agentes pequenos (SLMs de ~3–4B) tomem decisões de abastecimento verificáveis sobre um PostgreSQL real, com aprovação humana. Os requisitos ([docs/requirements.md](../requirements.md)) pedem:
 
 - separar a política determinística do julgamento do modelo;
 - trocar modelo, provedor e fonte de recuperação sem reescrever o domínio, para compará-los na avaliação;
