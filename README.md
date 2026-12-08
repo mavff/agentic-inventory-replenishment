@@ -4,9 +4,9 @@ Projeto de estudo: um simulador de mercearia em que agentes de IA
 pequenos (SLMs) consultam um banco PostgreSQL, propõem compras de
 reposição com justificativa verificável e aguardam aprovação humana.
 
-> Em construção. Etapa atual: incremento 1, registros da loja
-> (banco com o ledger de estoque e o serviço de estoque em Python).
-> Ainda não há simulador, agentes nem interface.
+> Em construção. Incremento 1 concluído: registros da loja (banco com
+> o ledger de estoque, serviço de estoque em Python e cadastro do piloto).
+> Próximo: o simulador. Ainda não há agentes nem interface.
 
 ## Como rodar
 
