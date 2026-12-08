@@ -11,6 +11,7 @@ Leia este arquivo antes de alterar o repositório. Responda ao proprietário em 
 
 - **Arquivo por arquivo:** mostre o conteúdo completo de um arquivo no chat e escreva só depois de um "ok" explícito. Explique a fundo apenas os assuntos complexos (ledger bitemporal, política (R,S), guardas, avaliação); em interface e boilerplate, seja breve.
 - Comandos que alteram o sistema (instalações, containers, migrações, commits) também precisam de "ok".
+- **Commits pequenos e incrementais:** cada bloco concluído (um documento aprovado, uma migração com seus testes, um módulo implementado e verificado) vira um commit próprio, com mensagem `tipo(escopo): descrição` em português (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`). Não misture blocos diferentes no mesmo commit; proponha o commit ao fim de cada bloco.
 - Depois de escrever, rode as verificações e mostre o resultado real, inclusive as falhas.
 - Aplique SOLID e design patterns quando melhorarem a legibilidade e a manutenção; não crie abstrações sem uso.
 
