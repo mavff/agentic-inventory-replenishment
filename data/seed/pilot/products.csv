@@ -1,0 +1,39 @@
+sku,name,brand,category_code,barcode,shelf_life_days
+SIM-COCA-350,Coca-Cola Original lata 350 ml,Coca-Cola,BEBIDAS,2000000000015,180
+SIM-COCA-2000,Coca-Cola Original garrafa 2 L,Coca-Cola,BEBIDAS,2000000000022,120
+SIM-GUARANA-350,Guaraná Antarctica lata 350 ml,Antarctica,BEBIDAS,2000000000039,180
+SIM-AGUA-1500,"Água mineral sem gás Fonte Aurora 1,5 L",Fonte Aurora,BEBIDAS,2000000000046,365
+SIM-CRYSTAL-500,Água mineral sem gás Crystal 500 ml,Crystal,BEBIDAS,2000000000053,365
+SIM-DELVALLE-UVA-1000,Suco Del Valle uva 1 L,Del Valle,BEBIDAS,2000000000060,240
+SIM-HEINEKEN-330,Cerveja Heineken long neck 330 ml,Heineken,BEBIDAS,2000000000077,180
+SIM-BRAHMA-350,Cerveja Brahma Duplo Malte lata 350 ml,Brahma,BEBIDAS,2000000000084,180
+SIM-DORITOS-84,Salgadinho Doritos queijo nacho 84 g,Doritos,SALGADINHOS,2000000000091,120
+SIM-RUFFLES-68,Batata Ruffles original 68 g,Ruffles,SALGADINHOS,2000000000107,120
+SIM-PIPOCA-100,Pipoca de micro-ondas Yoki manteiga 100 g,Yoki,SALGADINHOS,2000000000114,180
+SIM-BIS-ORIG,"BIS Original 100,8 g",Lacta,DOCES,2000000000121,270
+SIM-KITKAT-41,"Chocolate KitKat ao leite 41,5 g",Nestlé,DOCES,2000000000138,270
+SIM-TRIDENT-8,Chiclete Trident hortelã 8 g,Trident,DOCES,2000000000145,365
+SIM-OREO-90,Biscoito Oreo original 90 g,Oreo,BISCOITOS,2000000000152,240
+SIM-TRAKINAS-126,Biscoito Trakinas chocolate 126 g,Trakinas,BISCOITOS,2000000000169,240
+SIM-CLUBSOCIAL-141,Biscoito Club Social original 141 g,Club Social,BISCOITOS,2000000000176,210
+SIM-LEITE-1000,Leite UHT integral Italac 1 L,Italac,LATICINIOS,2000000000183,120
+SIM-IOGURTE-170,Iogurte Danone morango 170 g,Danone,LATICINIOS,2000000000190,35
+SIM-REQUEIJAO-200,Requeijão cremoso Vigor 200 g,Vigor,LATICINIOS,2000000000206,60
+SIM-MUCARELA-150,Queijo muçarela fatiado Tirolez 150 g,Tirolez,LATICINIOS,2000000000213,45
+SIM-PRESUNTO-200,Presunto cozido fatiado Sadia 200 g,Sadia,LATICINIOS,2000000000220,30
+SIM-MANTEIGA-200,Manteiga com sal Aviação 200 g,Aviação,LATICINIOS,2000000000237,120
+SIM-PAOFORMA-480,Pão de forma tradicional Pullman 480 g,Pullman,PADARIA,2000000000244,12
+SIM-BISNAGUINHA-300,Bisnaguinha Seven Boys 300 g,Seven Boys,PADARIA,2000000000251,15
+SIM-ARROZ-1000,Arroz branco tipo 1 Tio João 1 kg,Tio João,MERCEARIA,2000000000268,365
+SIM-FEIJAO-1000,Feijão carioca Camil 1 kg,Camil,MERCEARIA,2000000000275,270
+SIM-ESPAGUETE-500,Macarrão espaguete Barilla nº 5 500 g,Barilla,MERCEARIA,2000000000282,540
+SIM-MOLHO-300,Molho de tomate Pomarola tradicional 300 g,Pomarola,MERCEARIA,2000000000299,365
+SIM-CAFE-500,Café torrado e moído Pilão 500 g,Pilão,MERCEARIA,2000000000305,365
+SIM-MIOJO-80,Macarrão instantâneo Nissin Miojo galinha 80 g,Nissin,MERCEARIA,2000000000312,300
+SIM-PIZZA-460,Pizza congelada Sadia muçarela 460 g,Sadia,CONGELADOS,2000000000329,180
+SIM-PAOQUEIJO-400,Pão de queijo Forno de Minas 400 g,Forno de Minas,CONGELADOS,2000000000336,270
+SIM-PAPEL-4,Papel higiênico Neve folha dupla 4 rolos,Neve,HIGIENE,2000000000343,1095
+SIM-CREMEDENTAL-90,Creme dental Colgate Máxima Proteção Anticáries 90 g,Colgate,HIGIENE,2000000000350,730
+SIM-SABONETE-90,Sabonete Dove original 90 g,Dove,HIGIENE,2000000000367,730
+SIM-DETERGENTE-500,Detergente líquido Ypê neutro 500 ml,Ypê,LIMPEZA,2000000000374,730
+SIM-SANITARIA-1000,Água sanitária Qboa 1 L,Qboa,LIMPEZA,2000000000381,180
