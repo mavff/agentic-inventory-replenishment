@@ -204,7 +204,7 @@ sequenceDiagram
     H->>D: proposta PR-0012 v1 (hash)
     U->>D: aprova a v1 (AP-0031)
     H->>D: pré-checagens, PO-0013 (chave de idempotência = AP-0031)
-    Sim-->>D: confirmação; D10: 16 aceitas + ocorrência de 2 avariadas
+    Sim-->>D: confirmação, e em D10: 16 aceitas + ocorrência de 2 avariadas
 ```
 
 **Primeira alteração de estado que demonstra a solução:** a aprovação AP-0031 (versão 1) gera o PO-0013, e um reenvio não cria um segundo pedido; em D10, o movimento `+16 RECEIPT` vinculado ao PO entra no ledger.
