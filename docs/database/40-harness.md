@@ -2,6 +2,13 @@
 
 > **Desenho-alvo, níveis lógico e físico.** Detalha o schema `agent` da [visão geral](00-overview.md) e as tabelas de `core` que o harness usa. O estado real está no [README](../../README.md).
 
+**Contextos do domínio.** Os casos pertencem ao contexto Reposição, no domínio; o harness e os agentes, ao contexto Decisão, na camada de aplicação ([modelo de domínio](../domain-model.md#5-decisões-de-modelagem), decisão 6). O schema `agent` continua sendo a fronteira de permissões; o contexto diz qual pacote do código é dono das regras.
+
+| Contexto | Pacote | Relações |
+|---|---|---|
+| Reposição | `replenishment` | CASE_STATES, CASE_TRANSITIONS, CASES, CASE_STEPS, PENDING_REQUESTS, EVIDENCE, CASE_PROPOSAL_ITEMS, COUNT_REQUESTS |
+| Decisão | `harness`, `agents` | TOOL_CALLS, LLM_CALLS |
+
 ## 1. Regras desta área
 
 | # | Regra | Fonte | Status |

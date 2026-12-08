@@ -2,6 +2,14 @@
 
 > **Desenho-alvo, níveis lógico e físico.** Detalha as entidades de política e compras da [visão geral](00-overview.md), no schema `core`. O estado real está no [README](../../README.md).
 
+**Contextos do domínio.** As tabelas desta área pertencem a três contextos do [modelo de domínio](../domain-model.md). Elas ficam juntas neste arquivo porque se ligam por chaves estrangeiras e entram nos mesmos incrementos.
+
+| Contexto | Pacote | Relações |
+|---|---|---|
+| Reposição | `replenishment` | STORE_POLICIES, PRODUCT_POLICIES, POLICY_RUNS |
+| Fornecimento | `sourcing` | QUOTE_REQUESTS, QUOTE_REQUEST_ITEMS, SUPPLIER_MESSAGES, OFFERS, SUPPLIER_DOCUMENTS, DOCUMENT_CHUNKS; também SUPPLIERS, SUPPLIER_TERMS e SUPPLIER_PRODUCTS, descritas em [10-store-inventory.md](10-store-inventory.md) |
+| Compras | `purchasing` | PROPOSALS, PROPOSAL_VERSIONS, PROPOSAL_ITEMS, PROPOSAL_ITEM_ALTERNATIVES, APPROVAL_DECISIONS, EXECUTION_ATTEMPTS, PURCHASE_ORDERS, PO_LINES, PO_CONFIRMATIONS, RECEIPTS, RECEIPT_LINES, PO_CHANGE_REQUESTS |
+
 ## 1. Regras desta área
 
 | # | Regra | Fonte | Status |

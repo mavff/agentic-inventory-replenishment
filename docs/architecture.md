@@ -6,8 +6,8 @@
 
 Monólito modular hexagonal (Ports & Adapters) com DDD tático leve:
 
-- **Domínio** (`inventory`, `purchasing`, `replenishment`, `catalog`): regras puras, sem IO, testáveis sem banco.
-- **Aplicação**: casos de uso que coordenam o domínio dentro de uma transação (`UnitOfWork`).
+- **Domínio** (`inventory`, `catalog`, `replenishment`, `sourcing`, `purchasing`): regras puras, sem IO, testáveis sem banco. Contextos, classes e linguagem ubíqua: [domain-model.md](domain-model.md).
+- **Aplicação**: casos de uso que coordenam o domínio dentro de uma transação (`UnitOfWork`), além do harness e dos agentes (`harness`, `agents`), que atuam no domínio só por ferramentas.
 - **Infraestrutura**: adaptadores das portas (`LLMClient`, `Retriever`, `SupplierGateway`, `ClerkGateway`, `Clock`) e repositórios PostgreSQL.
 - **Interfaces**: CLI (Typer) para simulação e avaliação; web (FastAPI + Jinja2 + HTMX) para acompanhamento e aprovação.
 
@@ -208,6 +208,9 @@ sequenceDiagram
 | Ciclo cotação → pedido → recebimento | Process Manager (Saga) com pendências persistidas | robustez assíncrona |
 | Pedidos elegíveis na posição de estoque | Specification | SRP |
 | `ContextBuilder`, `ProposalBuilder` | Builder | legibilidade |
+| Indexação e busca nos documentos de fornecedor (RAG) | Pipes and Filters, em processo | SRP: cada etapa testável sozinha |
+
+O RAG fica dentro do monólito, como funções encadeadas, e não em serviços separados: o acervo é pequeno e a busca roda no próprio PostgreSQL (busca textual, depois híbrida com pgvector), sob as mesmas views e papéis. Cada busca é um pipeline linear; quem decide buscar de novo é o agente de fornecedores, o que corresponde ao fluxo em laço do Modular RAG. Como `Retriever` é uma porta, levar a busca para um serviço exigiria trocar só o adaptador.
 
 ## Referências
 
@@ -217,6 +220,7 @@ sequenceDiagram
 - OWASP, *Excessive Agency*: menor privilégio, mediação completa e aprovação humana.
 - Beurer-Kellner et al., *Design Patterns for Securing LLM Agents against Prompt Injections* (2025), e Debenedetti et al., *CaMeL* (2025): conteúdo externo como dado.
 - Liu et al., *Lost in the Middle* (TACL 2024), e Anthropic, *Effective context engineering* (2025): contexto mínimo e recuperação sob demanda.
+- Gao et al., *Modular RAG* (2024): fluxos de RAG lineares, condicionais, ramificados e em laço.
 - Belcak et al., *Small Language Models are the Future of Agentic AI* (2025).
 - Cemri et al., *Why Do Multi-Agent LLM Systems Fail?* (MAST, 2025): taxonomia de falhas.
 - MITx CTL.SC1x e Silver, Pyke & Thomas: política de revisão periódica (R,S).
