@@ -43,6 +43,10 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src", "tests"]
+files = ["src", "tests", "migrations/env.py"]
 strict = true
 plugins = ["pydantic.mypy"]
+
+[tool.alembic]
+# A conexão não fica aqui: migrations/env.py a monta a partir de mercearia.config.
+script_location = "%(here)s/migrations"
