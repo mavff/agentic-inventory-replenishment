@@ -1,11 +1,11 @@
 # Contexto do projeto para assistentes de IA
 
-Leia este arquivo antes de alterar o repositório. Responda ao proprietário em português claro. Este arquivo é um mapa de trabalho: os requisitos completos estão em `docs/requirements.md`; as decisões de arquitetura, em `docs/architecture.md`, `docs/agentic-system.md`, `docs/database/` e `docs/adr/`.
+Leia este arquivo antes de alterar o repositório. Responda ao proprietário em português claro. Este arquivo é um mapa de trabalho: os requisitos completos estão em `docs/requirements.md`; as decisões de arquitetura, em `docs/architecture.md`, `docs/domain-model.md`, `docs/agentic-system.md`, `docs/database/` e `docs/adr/`.
 
 ## Objetivo e estado real
 
 - Simulador de mercearia autônoma: agentes pequenos (SLM de ~3–4B) consultam um PostgreSQL real, escolhem ações autorizadas e apresentam propostas de compra verificáveis, aprovadas por um humano. O foco de aprendizado é o harness próprio (contexto, ferramentas, guardas e avaliação) com baixo consumo de tokens.
-- Estado atual: **incremento 0 (esqueleto)**. Existem o pacote vazio `src/mercearia`, um teste de fumaça, o PostgreSQL do compose (ainda sem tabelas) e a documentação de arquitetura e do modelo de dados (desenho-alvo, em `docs/`). Não há domínio, simulador, agentes nem interface. Não descreva funcionalidades planejadas como prontas. Atualize esta seção ao fim de cada incremento.
+- Estado atual: **incremento 1 (registros da loja) em andamento**. Existem as migrações Alembic 0001–0003 (schemas, relógio da loja, catálogo, vendas, contagens, ajustes, ledger com saldo mantido por trigger, papéis do banco e views por agente), o contexto Estoque em Python (`inventory`: comandos, porta e serviço) com o adaptador PostgreSQL (`UnitOfWork` e repositório idempotente), e testes unitários e de integração. Faltam no incremento 1 os dados iniciais do piloto e os testes de propriedade e de contrato. Não há simulador, política, cotações, agentes nem interface. Não descreva funcionalidades planejadas como prontas. Atualize esta seção ao fim de cada incremento.
 
 ## Como trabalhar com o proprietário
 
