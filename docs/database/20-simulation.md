@@ -2,6 +2,8 @@
 
 > **Desenho-alvo, níveis lógico e físico.** Detalha o schema `sim` da [visão geral](00-overview.md). Nenhum papel de agente tem acesso a ele. O estado real está no [README](../../README.md).
 
+**Escopo do incremento 2** (decidido em 08/12/2026): entram `run`, `demand_events`, `physical_movements` (tipos `OPENING` e `DEMAND`) e `physical_stock`. As tabelas `hidden_damages` e `count_plans`, com o tipo `DAMAGE`, entram no incremento que as usar; até lá, S4 e S5 continuam como desenho-alvo.
+
 ## 1. Regras desta área
 
 | # | Regra | Fonte | Status |
