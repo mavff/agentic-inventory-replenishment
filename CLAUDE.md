@@ -5,7 +5,7 @@ Leia este arquivo antes de alterar o repositório. Responda ao proprietário em 
 ## Objetivo e estado real
 
 - Simulador de mercearia autônoma: agentes pequenos (SLM de ~3–4B) consultam um PostgreSQL real, escolhem ações autorizadas e apresentam propostas de compra verificáveis, aprovadas por um humano. O foco de aprendizado é o harness próprio (contexto, ferramentas, guardas e avaliação) com baixo consumo de tokens.
-- Estado atual: **incremento 0 (esqueleto)**. Existem só o pacote vazio `src/mercearia`, um teste de fumaça e o PostgreSQL do compose. Não há domínio, simulador, agentes nem interface. Não descreva funcionalidades planejadas como prontas. Atualize esta seção ao fim de cada incremento.
+- Estado atual: **incremento 0 (esqueleto)**. Existem o pacote vazio `src/mercearia`, um teste de fumaça, o PostgreSQL do compose (ainda sem tabelas) e a documentação de arquitetura e do modelo de dados (desenho-alvo, em `docs/`). Não há domínio, simulador, agentes nem interface. Não descreva funcionalidades planejadas como prontas. Atualize esta seção ao fim de cada incremento.
 
 ## Como trabalhar com o proprietário
 
@@ -21,7 +21,8 @@ Leia este arquivo antes de alterar o repositório. Responda ao proprietário em 
 - Arquitetura hexagonal: domínio puro, sem IO; portas (`LLMClient`, `Retriever`, gateways, `Clock`) com adaptadores na infraestrutura.
 - Cada dependência entra no `pyproject.toml` junto com o primeiro código que a usa.
 - O ledger de estoque só recebe INSERT; uma correção é um novo lançamento vinculado ao original; todo registro tem `occurred_at` (fato) e `recorded_at` (disponível).
-- O agente lê apenas as views de `agent_view` (o que a loja sabe no instante simulado). O schema `sim` é exclusivo do simulador e do avaliador.
+- Cada agente lê apenas as views do seu schema (`replenishment_view` ou `supplier_view`), com o que a loja sabe no instante simulado. O schema `sim` é exclusivo do simulador e do avaliador.
+- Fatos só recebem INSERT; status de cotação, proposta e pedido são derivados dos fatos (views). O modelo de dados completo está em `docs/database/`.
 - SLMs via API do OpenRouter, só a partir do incremento 5. Os testes usam o `ScriptedLLM`, sem rede.
 - Os dados do piloto são de simulação: nomes reais (Coca-Cola, BIS) com preços, estoques e IDs fictícios (`SIM-*`).
 

@@ -425,4 +425,4 @@ ORDER BY product_id, valid_from DESC;
 UPDATE core.store_clock SET current_at = %(new_instant)s WHERE id = 1;
 ```
 
-O saldo muda pela trigger. As mudanças de status (proposta, pedido) chegam no incremento 3, como UPDATE em colunas específicas.
+O saldo muda pela trigger. Os status de proposta e de pedido do incremento 3 também não usam UPDATE: são derivados dos fatos (DB12, em [30-purchasing.md](30-purchasing.md)).

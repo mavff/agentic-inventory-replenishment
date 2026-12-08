@@ -12,6 +12,14 @@
 
 O nível conceitual não mostra colunas de propósito: ele fixa o **significado** antes da implementação.
 
+| Arquivo | Área | Incremento |
+|---|---|---|
+| [10-store-inventory.md](10-store-inventory.md) | loja, catálogo, estoque e vendas | 1 |
+| [20-simulation.md](20-simulation.md) | simulação: a verdade do mundo | 2 |
+| [30-purchasing.md](30-purchasing.md) | política, cotações e compras | 3, 4 e 6 |
+| [40-harness.md](40-harness.md) | casos, passos e rastreabilidade | 5 |
+| [50-evaluation.md](50-evaluation.md) | avaliação e laboratório | 7 |
+
 ## 2. Como ler os diagramas
 
 Notação pé de galinha (Information Engineering), como o Mermaid desenha:
@@ -133,7 +141,13 @@ erDiagram
     PO_LINE ||..o{ OCCURRENCE : "registra"
     RECEIPT_LINE |o..o{ OCCURRENCE : "evidencia"
     PO_LINE ||..o{ PO_CHANGE_REQUEST : "pode mudar por"
+    PROPOSAL_ITEM ||--o{ PROPOSAL_ITEM_ALTERNATIVE : "compara"
+    OFFER ||--o{ PROPOSAL_ITEM_ALTERNATIVE : "é alternativa em"
+    APPROVAL_DECISION ||..o{ EXECUTION_ATTEMPT : "é executada em"
+    PURCHASE_ORDER |o..o{ EXECUTION_ATTEMPT : "resulta de"
 ```
+
+`OCCURRENCE` é um conceito do negócio implementado como view, derivada dos recebimentos e das confirmações.
 
 ### 4.3 Harness, simulação e avaliação
 
@@ -144,12 +158,12 @@ erDiagram
     CASE ||--|{ CASE_STEP : "avança em"
     CASE_STEP ||--o{ TOOL_CALL : "executa"
     CASE_STEP ||--o{ LLM_CALL : "consulta"
-    CASE ||..o{ PENDING_REQUEST : "aguarda"
+    CASE_STEP ||..o{ PENDING_REQUEST : "cria"
     COUNT_REQUEST |o..o{ PENDING_REQUEST : "é aguardado em"
     QUOTE_REQUEST |o..o{ PENDING_REQUEST : "é aguardado em"
     PURCHASE_ORDER |o..o{ PENDING_REQUEST : "é aguardado em"
-    CASE ||..o{ EVIDENCE : "reúne"
-    CASE ||..o{ CASE_PROPOSAL_ITEM : "produz"
+    CASE_STEP ||..o{ EVIDENCE : "usa"
+    CASE_STEP ||..o{ CASE_PROPOSAL_ITEM : "produz"
     PROPOSAL_ITEM ||..o| CASE_PROPOSAL_ITEM : "vem de"
     LOCATION ||..o{ DEMAND_EVENT : "recebe procura"
     PRODUCT ||..o{ DEMAND_EVENT : "é procurado"
@@ -161,6 +175,25 @@ erDiagram
     HIDDEN_DAMAGE |o..o| STOCK_ADJUSTMENT : "é descoberta em"
     CASE_STEP |o..o{ ERROR_ATTRIBUTION : "é diagnosticado"
     APPROVAL_DECISION |o..o{ ERROR_ATTRIBUTION : "é diagnosticada"
+    CASE_STATE ||--o{ CASE_TRANSITION : "origem ou destino"
+    CASE_TRANSITION ||..o{ CASE_STEP : "é aplicada em"
+    PRODUCT ||..o{ CHECKPOINT : "é avaliado em"
+    CASE_STEP |o..o{ CHECKPOINT : "atende"
+```
+
+### 4.4 Laboratório (banco `mercearia_lab`)
+
+```mermaid
+erDiagram
+    EXPERIMENT ||..o{ RUN : "executa"
+    SCENARIO ||..o{ RUN : "é executado em"
+    VARIANT ||..o{ RUN : "é testada em"
+    SCENARIO ||--o{ SCENARIO_STATE_CHECK : "exige"
+    STATE_CHECK ||--o{ SCENARIO_STATE_CHECK : "é exigida em"
+    RUN ||--o{ RUN_METRIC : "mede"
+    METRIC ||--o{ RUN_METRIC : "é medida em"
+    RUN ||--o{ RUN_CHECK_RESULT : "verifica"
+    STATE_CHECK ||--o{ RUN_CHECK_RESULT : "é verificada em"
 ```
 
 ## 5. Mapa de entidades
@@ -190,7 +223,9 @@ erDiagram
 | PURCHASE_ORDER / PO_LINE | pedido de compra e suas linhas | core | 3 |
 | PO_CONFIRMATION | confirmação do fornecedor: quantidade e data prevista | core | 3 |
 | RECEIPT / RECEIPT_LINE | recebimento e suas linhas, com aceitas e avariadas | core | 3 |
-| OCCURRENCE | ocorrência em uma linha do pedido: avaria, falta, atraso | core | 3 |
+| OCCURRENCE | ocorrência em uma linha do pedido: avaria, atraso (view derivada) | core | 3 |
+| PROPOSAL_ITEM_ALTERNATIVE | alternativa comparada em um item de proposta | core | 3 |
+| EXECUTION_ATTEMPT | tentativa de executar uma aprovação | core | 3 |
 | PO_CHANGE_REQUEST | mudança que exige aprovação: cancelar saldo, aceitar substituição | core | 4 |
 | COUNT_REQUEST | pedido de contagem ao repositor | core | 5 |
 | SUPPLIER_DOCUMENT / DOCUMENT_CHUNK | documento de fornecedor e seus trechos para busca (RAG) | core | 6 |
@@ -198,13 +233,17 @@ erDiagram
 | TOOL_CALL / LLM_CALL | chamada de ferramenta e chamada ao modelo: tokens, latência, custo | agent | 5 |
 | PENDING_REQUEST | pendência de um caso, com prazo | agent | 5 |
 | EVIDENCE | evidência anexada a um caso | agent | 5 |
-| CASE_PROPOSAL_ITEM | ligação entre um caso e o item de proposta que ele produziu | agent | 5 |
+| CASE_PROPOSAL_ITEM | ligação entre o passo que preparou a proposta e o item produzido | agent | 5 |
+| CASE_STATE / CASE_TRANSITION | estados do caso e transições permitidas | agent | 5 |
 | DEMAND_EVENT | procura real de um cliente: atendida ou perdida | sim | 2 |
 | PHYSICAL_MOVEMENT / PHYSICAL_STOCK | movimentos e saldo do estoque físico real | sim | 2 |
 | HIDDEN_DAMAGE | avaria que a loja ainda não registrou | sim | 2 |
 | ERROR_ATTRIBUTION | causa atribuída a um erro: dado, previsão, regra, contexto, interpretação ou execução | eval | 7 |
+| CHECKPOINT | ponto de decisão esperado em um cenário, com ações aceitáveis e proibidas | eval | 7 |
+| SCENARIO / VARIANT / EXPERIMENT / RUN | cenário versionado, variante testada, experimento e execução | lab | 7 |
+| METRIC / STATE_CHECK | catálogos de métricas e de verificações de estado final | lab | 7 |
 
-Tabelas técnicas, sem significado de negócio próprio, aparecem só no nível físico: `core.store_clock` (1), `sim.run` e `sim.scheduled_event` (2), `core.outbox` (3) e `eval.run_metric` (7).
+Tabelas técnicas, sem significado de negócio próprio, aparecem só no nível físico: `core.store_clock` (1), `sim.run` e `sim.count_plans` (2) e `eval.metric_values` (7).
 
 ## 6. Schemas e direção das dependências
 
@@ -222,18 +261,20 @@ flowchart LR
     SV["supplier_view<br/>views do agente de fornecedores"] -->|"lê"| CORE
 ```
 
+Fora deste banco, o laboratório `mercearia_lab` (schema `lab`) registra e compara as execuções; veja [50-evaluation.md](50-evaluation.md).
+
 ## 7. Papéis e permissões
 
 | Papel | `core` | `agent` | `sim` | `eval` | `replenishment_view` | `supplier_view` |
 |---|---|---|---|---|---|---|
 | `merc_admin` | dono | dono | dono | dono | dono | dono |
-| `merc_domain` | SELECT, INSERT; UPDATE só em colunas de estado; nada em tabelas de fatos | SELECT, INSERT, UPDATE | — | — | — | — |
-| `merc_simulator` | SELECT | — | SELECT, INSERT, UPDATE | — | — | — |
+| `merc_domain` | SELECT, INSERT; UPDATE só no relógio e em colunas preenchidas uma vez | SELECT, INSERT; UPDATE só na resolução de pendências | — | — | — | — |
+| `merc_simulator` | SELECT | — | SELECT, INSERT; UPDATE só em vínculos preenchidos uma vez | — | — | — |
 | `merc_replenishment_agent` | — | — | — | — | SELECT | — |
 | `merc_supplier_agent` | — | — | — | — | — | SELECT |
 | `merc_eval` | SELECT | SELECT | SELECT | SELECT, INSERT | SELECT | SELECT |
 
-- "Colunas de estado" (como `status` de propostas e pedidos) usam `GRANT UPDATE (coluna)`, recurso do PostgreSQL para permissão por coluna.
+- As poucas colunas atualizáveis (o relógio e os vínculos preenchidos uma vez) usam `GRANT UPDATE (coluna)`, recurso do PostgreSQL para permissão por coluna. Status não são colunas (DB12).
 - O simulador registra os eventos da loja (vendas, recebimentos) pelos serviços de domínio, com `merc_domain`, e a verdade do mundo com `merc_simulator`.
 - Só `supplier_view` expõe o texto bruto das mensagens e os trechos de documentos. O agente de abastecimento não tem acesso a esse texto nem por engano.
 
@@ -252,13 +293,22 @@ flowchart LR
 | DB9 | Parâmetros e condições versionados por `valid_from`: vale a versão de maior `valid_from` ≤ agora. Propostas versionadas em linhas, com hash do conteúdo. | R12, R16, R21 |
 | DB10 | `core` não referencia outros schemas; `agent`, `sim` e `eval` referenciam `core`. | a loja funciona sem harness e sem simulador |
 | DB11 | Nomes em `snake_case`, tabelas no plural, PK `id`, FK `<entidade>_id`, instantes `_at`, datas `_on`, quantidades `_qty`, booleanos `is_`. | consultas previsíveis |
+| DB12 | Status, totais, quantidades pedidas e ocorrências são views derivadas dos fatos. | sem anomalia de atualização ([30-purchasing.md](30-purchasing.md)) |
+| DB13 | Vínculos que chegam depois (venda sincronizada, decisão de mudança, resolução de pendência) são preenchidos uma única vez (trigger `write_once`). | meio-termo formal entre imutável e editável |
+| DB14 | A máquina de estados do caso é uma tabela de transições, referenciada por FK composta. | transição proibida é recusada pelo banco ([40-harness.md](40-harness.md)) |
 
-## 9. Ajustes em relação ao plano inicial
+## 9. Ajustes em relação ao plano inicial e entre os arquivos
 
 1. Os documentos de fornecedores saem do schema `docs` e entram em `core`: são registros recebidos pela loja, e assim `core` continua sem depender de outro schema (DB10).
 2. `agent_view` vira dois schemas, `replenishment_view` e `supplier_view`, um por papel de agente (R18).
 3. Papéis: `merc_agent_ro` dá lugar a `merc_replenishment_agent` e `merc_supplier_agent`, e entra `merc_simulator`.
 4. O relógio simulado vira `core.store_clock` (o "agora" da loja), lido pela função `core.store_now()`. Numa loja real, a função passaria a devolver `now()`.
+5. A fila genérica `sim.scheduled_event` virou pendências tipadas ([20-simulation.md](20-simulation.md)).
+6. `OCCURRENCE` virou view, e entraram `PROPOSAL_ITEM_ALTERNATIVE` e `EXECUTION_ATTEMPT` ([30-purchasing.md](30-purchasing.md)).
+7. `core.outbox` saiu do piloto, e o estado "aguardando cotação" virou "aguardando fornecedor" ([40-harness.md](40-harness.md)).
+8. Entrou o banco de laboratório `mercearia_lab` ([50-evaluation.md](50-evaluation.md)).
+
+Todos esses ajustes já estão refletidos neste arquivo, em [architecture.md](../architecture.md), em [agentic-system.md](../agentic-system.md) e no `CLAUDE.md`.
 
 ## 10. Fora do piloto
 

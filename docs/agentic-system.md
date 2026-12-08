@@ -24,7 +24,7 @@ flowchart LR
         DB[("PostgreSQL<br/>registros da loja")]
     end
     subgraph HAR["Harness"]
-        PER["Percepção<br/>views agent_view"]
+        PER["Percepção<br/>views por papel"]
         POL["Política (R,S)<br/>fatos calculados"]
         ROU{"Roteador"}
         CTX["ContextBuilder"]
@@ -87,7 +87,7 @@ Cada caso avança em ciclos curtos de observação, ação e nova observação (
 |---|---|
 | Investigando, sem oferta válida | consultas, `request_count`, `investigate_order`, `request_quotes`, `recommend_wait`, `escalate` |
 | Investigando, com oferta válida | as anteriores + `prepare_proposal` |
-| AguardandoContagem / AguardandoCotacao | nenhuma: o caso fica suspenso até o evento ou o prazo |
+| AguardandoContagem / AguardandoFornecedor | nenhuma: o caso fica suspenso até o evento ou o prazo |
 | Proposto | nenhuma: aguarda o aprovador |
 
 Menos opções por vez significam menos erros de escolha para um modelo pequeno e menos tokens, porque só os schemas das ferramentas permitidas entram no contexto.

@@ -35,7 +35,7 @@ flowchart TD
     UI["Web de aprovação + CLI"]
     EV["Avaliador: lê sim + core + traces"]
     SIM -->|"vendas, entregas, contagens"| DOM --> PG
-    PG -->|"views agent_view: só o que a loja sabe agora"| H
+    PG -->|"views por papel: só o que a loja sabe agora"| H
     H --> POL
     H --> AA --> LLM
     AA -->|"delegação com limites"| AF --> LLM
@@ -67,46 +67,29 @@ O roteador do harness resolve sem LLM os casos triviais (sem necessidade, sem di
 
 | Schema | Conteúdo | Quem acessa |
 |---|---|---|
-| `core` | registros oficiais da loja | serviços de domínio |
-| `agent_view` | views de `core` filtradas por `recorded_at <= relógio simulado` | agente (somente leitura) |
+| `core` | registros oficiais da loja, inclusive documentos de fornecedores | serviços de domínio |
+| `replenishment_view` | views para o agente de abastecimento, sem texto bruto de fornecedores | agente de abastecimento (somente leitura) |
+| `supplier_view` | views para o agente de fornecedores, com mensagens e documentos | agente de fornecedores (somente leitura) |
 | `agent` | casos, passos, pendências, chamadas de ferramenta e de LLM | harness |
 | `sim` | verdade do mundo: demanda real, estoque físico, avarias ocultas, eventos futuros | simulador e avaliador |
 | `eval` | resultados de avaliação | avaliador |
-| `docs` | documentos de fornecedores para RAG | agente de fornecedores |
 
 | Papel | Permissão |
 |---|---|
 | `merc_admin` | migrações (superusuário do container) |
-| `merc_domain` | escreve via serviços de domínio; sem UPDATE/DELETE no ledger |
-| `merc_agent_ro` | SELECT apenas em `agent_view` |
+| `merc_domain` | escreve via serviços de domínio: INSERT em fatos; UPDATE só no relógio e em colunas preenchidas uma vez |
+| `merc_simulator` | escreve a verdade do mundo em `sim` |
+| `merc_replenishment_agent` | SELECT apenas em `replenishment_view` |
+| `merc_supplier_agent` | SELECT apenas em `supplier_view` |
 | `merc_eval` | leitura de tudo |
 
 **Ledger de estoque:** `stock_movements` só recebe INSERT. Cada lançamento tem `occurred_at` (quando o fato aconteceu) e `recorded_at` (quando a loja ficou sabendo). Uma correção é um novo lançamento com `corrects_movement_id`. `stock_balances` é uma projeção atualizada na mesma transação, com lock de linha.
 
-```mermaid
-erDiagram
-    PRODUCT ||--o{ SUPPLIER_PRODUCT : "vendido por"
-    SUPPLIER ||--o{ SUPPLIER_PRODUCT : oferece
-    PRODUCT ||--o{ STOCK_MOVEMENT : explica
-    LOCATION ||--o{ STOCK_MOVEMENT : em
-    STOCK_MOVEMENT |o--o| STOCK_MOVEMENT : corrige
-    PRODUCT ||--o{ PHYSICAL_COUNT : observa
-    QUOTE_REQUEST ||--o{ OFFER : recebe
-    PROPOSAL ||--|{ PROPOSAL_VERSION : versiona
-    PROPOSAL_VERSION ||--|{ PROPOSAL_ITEM : contem
-    PROPOSAL_ITEM }o--|| OFFER : sustentado_por
-    PROPOSAL_VERSION ||--o| APPROVAL : autoriza
-    APPROVAL ||--o| PURCHASE_ORDER : "executa (idempotente)"
-    PURCHASE_ORDER ||--|{ PO_LINE : contem
-    PO_LINE ||--o{ PO_CONFIRMATION : confirma
-    PO_LINE ||--o{ RECEIPT_LINE : recebe
-    RECEIPT_LINE ||--o| STOCK_MOVEMENT : gera
-    PO_LINE ||--o{ OCCURRENCE : "avaria/falta"
-```
+O modelo completo, nos níveis conceitual, lógico e físico, está em [database/](database/00-overview.md).
 
 ## Estados do negócio
 
-As transições são tabelas `estado × evento → estado` validadas no domínio. Um evento repetido (por exemplo, confirmação duplicada) não muda o estado.
+Os estados de proposta e de pedido são derivados dos fatos registrados (views). As transições do caso ficam numa tabela do banco, garantida por chave estrangeira. Um evento repetido (por exemplo, confirmação duplicada) não muda o estado.
 
 **Caso de abastecimento** (incremento 5)
 
@@ -114,13 +97,15 @@ As transições são tabelas `estado × evento → estado` validadas no domínio
 stateDiagram-v2
     [*] --> Aberto: revisão detecta necessidade ou risco
     Aberto --> Investigando
+    Aberto --> Encerrado: regra decide sem LLM
     Investigando --> AguardandoContagem: request_count
-    Investigando --> AguardandoCotacao: request_quotes
+    Investigando --> AguardandoFornecedor: request_quotes ou esclarecimento
     AguardandoContagem --> Investigando: contagem ou prazo vencido
-    AguardandoCotacao --> Investigando: ofertas ou prazo vencido
+    AguardandoFornecedor --> Investigando: resposta ou prazo vencido
     Investigando --> Proposto: prepare_proposal
     Investigando --> Encerrado: recommend_wait justificado
     Investigando --> Escalado: limite de passos/tokens ou regra de risco
+    Proposto --> Investigando: revisão necessária
     Proposto --> Encerrado: aprovada, rejeitada ou expirada
     Escalado --> Encerrado: decisão humana
 ```
@@ -218,9 +203,9 @@ sequenceDiagram
 | Política, previsão, arredondamento, demanda simulada, estratégia de tool calling | Strategy | OCP |
 | Ferramentas | Command + Registry por papel | OCP, ISP |
 | Guardas | Chain of Responsibility | SRP |
-| Proposta, pedido, caso | Máquina de estados por tabela | SRP |
+| Status de proposta e pedido; estados do caso | Estado derivado dos fatos; máquina de estados como dados | SRP |
 | Tracing de LLM e ferramentas | Decorator | OCP |
-| Ciclo cotação → pedido → recebimento | Process Manager (Saga) + Outbox transacional | robustez assíncrona |
+| Ciclo cotação → pedido → recebimento | Process Manager (Saga) com pendências persistidas | robustez assíncrona |
 | Pedidos elegíveis na posição de estoque | Specification | SRP |
 | `ContextBuilder`, `ProposalBuilder` | Builder | legibilidade |
 
