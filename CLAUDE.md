@@ -5,7 +5,7 @@ Leia este arquivo antes de alterar o repositório. Responda ao proprietário em 
 ## Objetivo e estado real
 
 - Simulador de mercearia autônoma: agentes pequenos (SLM de ~3–4B) consultam um PostgreSQL real, escolhem ações autorizadas e apresentam propostas de compra verificáveis, aprovadas por um humano. O foco de aprendizado é o harness próprio (contexto, ferramentas, guardas e avaliação) com baixo consumo de tokens.
-- Estado atual: **incremento 1 (registros da loja) em andamento**. Existem as migrações Alembic 0001–0003 (schemas, relógio da loja, catálogo, vendas, contagens, ajustes, ledger com saldo mantido por trigger, papéis do banco e views por agente), o contexto Estoque em Python (`inventory`: comandos, porta e serviço) com o adaptador PostgreSQL (`UnitOfWork` e repositório idempotente), e testes unitários e de integração. Faltam no incremento 1 os dados iniciais do piloto e os testes de propriedade e de contrato. Não há simulador, política, cotações, agentes nem interface. Não descreva funcionalidades planejadas como prontas. Atualize esta seção ao fim de cada incremento.
+- Estado atual: **incremento 1 (registros da loja) em andamento**. Existem as migrações Alembic 0001–0003 (schemas, relógio da loja, catálogo, vendas, contagens, ajustes, ledger com saldo mantido por trigger, papéis do banco e views por agente), o contexto Estoque em Python (`inventory`: comandos, porta e serviço) com o adaptador PostgreSQL (`UnitOfWork` e repositório idempotente), a carga idempotente do cadastro do piloto (38 produtos e 6 fornecedores, em `data/seed/pilot`), e testes unitários e de integração. Faltam no incremento 1 os testes de propriedade e de contrato. Não há simulador, política, cotações, agentes nem interface. Não descreva funcionalidades planejadas como prontas. Atualize esta seção ao fim de cada incremento.
 
 ## Como trabalhar com o proprietário
 
@@ -31,6 +31,8 @@ Leia este arquivo antes de alterar o repositório. Responda ao proprietário em 
 ```bash
 docker compose up -d --wait   # PostgreSQL 18 + pgvector em 127.0.0.1:5433
 uv sync                       # ambiente Python 3.12 a partir do uv.lock
+uv run alembic upgrade head   # migra o banco de laboratório (mercearia)
+uv run python -m mercearia.infrastructure.seed  # carrega o cadastro do piloto
 uv run pytest                 # o marcador `integration` exige o banco no ar
 uv run ruff check && uv run ruff format --check
 uv run mypy                   # modo estrito em src/ e tests/

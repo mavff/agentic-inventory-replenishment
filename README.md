@@ -16,6 +16,8 @@ Requer Docker e [uv](https://docs.astral.sh/uv/).
 cp .env.example .env   # troque POSTGRES_PASSWORD por uma senha local
 docker compose up -d --wait
 uv sync
+uv run alembic upgrade head                      # cria as tabelas
+uv run python -m mercearia.infrastructure.seed   # carrega o cadastro do piloto
 uv run pytest
 ```
 
