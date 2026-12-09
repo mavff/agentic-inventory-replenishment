@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="456" viewBox="0 0 680 456" role="img">
+  <title>Modelo DDD do que já existe: Simulação e Estoque</title>
+  <desc>A Simulação chama o Estoque pela interface do InventoryService. No Estoque, InventoryService usa InventoryRepository; Sale contém um ou mais SaleLine; cada item e cada ajuste geram um StockMovement; StockBalance é a soma dos movimentos.</desc>
+  <style>
+    text { font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; dominant-baseline: central; }
+    .th { font-size: 14px; font-weight: 600; fill: #2C2C2A; }
+    .ts { font-size: 12px; fill: #444441; }
+    .st { font-size: 11px; font-style: italic; fill: #5F5E5A; }
+    .op { font-size: 12px; fill: #185FA5; }
+    .mid { text-anchor: middle; }
+    .system { fill: #FFF6C4; stroke: #BA7517; stroke-width: 0.8; }
+    .module { fill: #DDF7F7; stroke: #378ADD; stroke-width: 0.8; }
+    .box { fill: #FFFFFF; stroke: #444441; stroke-width: 0.8; }
+    .sep { stroke: #444441; stroke-width: 0.6; }
+    .arr { stroke: #2C2C2A; stroke-width: 1; fill: none; }
+    .iface { fill: #185FA5; }
+    .on-iface { fill: #FFFFFF; font-size: 13px; font-weight: 600; font-style: italic; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#2C2C2A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="680" height="456" fill="#FFFFFF"/>
+
+  <rect class="system" x="10" y="10" width="660" height="430" rx="14"/>
+  <text class="th" x="24" y="28">Mercearia autônoma · modelo DDD do que já existe</text>
+  <rect class="module" x="24" y="44" width="170" height="382" rx="10"/>
+  <text class="th mid" x="109" y="58">Simulação</text>
+  <rect class="module" x="230" y="44" width="430" height="382" rx="10"/>
+  <text class="th mid" x="445" y="58">Estoque</text>
+
+  <!-- Simulação -->
+  <rect class="box" x="36" y="70" width="146" height="72"/>
+  <line class="sep" x1="36" y1="106" x2="182" y2="106"/>
+  <text class="st mid" x="109" y="81">«value object»</text>
+  <text class="th mid" x="109" y="96">Scenario</text>
+  <text class="ts mid" x="109" y="118">horizon_days</text>
+  <text class="ts mid" x="109" y="132">weekday_factors</text>
+
+  <rect class="box" x="36" y="160" width="146" height="58"/>
+  <line class="sep" x1="36" y1="196" x2="182" y2="196"/>
+  <text class="st mid" x="109" y="171">«service»</text>
+  <text class="th mid" x="109" y="186">PoissonDemand</text>
+  <text class="op mid" x="109" y="207">customers(day)</text>
+
+  <rect class="box" x="36" y="246" width="146" height="72"/>
+  <line class="sep" x1="36" y1="282" x2="182" y2="282"/>
+  <text class="st mid" x="109" y="257">«entity»</text>
+  <text class="th mid" x="109" y="272">World</text>
+  <text class="op mid" x="109" y="294">serve(customer)</text>
+  <text class="op mid" x="109" y="308">on_hand(sku)</text>
+
+  <rect class="box" x="36" y="340" width="146" height="72"/>
+  <line class="sep" x1="36" y1="376" x2="182" y2="376"/>
+  <text class="st mid" x="109" y="351">«repository»</text>
+  <text class="th mid" x="109" y="366">WorldRecorder</text>
+  <text class="op mid" x="109" y="388">record_demand()</text>
+  <text class="op mid" x="109" y="402">link_sales()</text>
+
+  <line class="arr" x1="109" y1="160" x2="109" y2="144" marker-end="url(#arrow)"/>
+  <line class="arr" x1="109" y1="218" x2="109" y2="244" marker-end="url(#arrow)"/>
+  <text class="ts" x="116" y="231">* customers</text>
+  <line class="arr" x1="109" y1="318" x2="109" y2="338" marker-end="url(#arrow)"/>
+  <text class="ts" x="116" y="328">* outcomes</text>
+
+  <!-- Estoque, coluna 1 -->
+  <rect class="box" x="244" y="70" width="170" height="86"/>
+  <line class="sep" x1="244" y1="106" x2="414" y2="106"/>
+  <text class="st mid" x="329" y="81">«service»</text>
+  <text class="th mid" x="329" y="96">InventoryService</text>
+  <text class="op mid" x="329" y="118">record_sale()</text>
+  <text class="op mid" x="329" y="132">record_adjustment()</text>
+  <text class="op mid" x="329" y="146">correct_movement()</text>
+
+  <rect class="box" x="244" y="184" width="170" height="58"/>
+  <line class="sep" x1="244" y1="220" x2="414" y2="220"/>
+  <text class="st mid" x="329" y="195">«repository»</text>
+  <text class="th mid" x="329" y="210">InventoryRepository</text>
+  <text class="op mid" x="329" y="231">balance()</text>
+
+  <rect class="box" x="244" y="270" width="170" height="72"/>
+  <line class="sep" x1="244" y1="306" x2="414" y2="306"/>
+  <text class="st mid" x="329" y="281">«value object»</text>
+  <text class="th mid" x="329" y="296">StockBalance</text>
+  <text class="ts mid" x="329" y="318">on_hand_qty</text>
+  <text class="ts mid" x="329" y="332">avg_unit_cost</text>
+
+  <!-- Estoque, coluna 2 -->
+  <rect class="box" x="474" y="70" width="172" height="72"/>
+  <line class="sep" x1="474" y1="106" x2="646" y2="106"/>
+  <text class="st mid" x="560" y="81">«entity»</text>
+  <text class="th mid" x="560" y="96">Sale</text>
+  <text class="ts mid" x="560" y="118">external_ref</text>
+  <text class="ts mid" x="560" y="132">channel</text>
+
+  <rect class="box" x="474" y="166" width="172" height="58"/>
+  <line class="sep" x1="474" y1="202" x2="646" y2="202"/>
+  <text class="st mid" x="560" y="177">«value object»</text>
+  <text class="th mid" x="560" y="192">SaleLine</text>
+  <text class="ts mid" x="560" y="213">qty · unit_price</text>
+
+  <rect class="box" x="474" y="244" width="172" height="72"/>
+  <line class="sep" x1="474" y1="280" x2="646" y2="280"/>
+  <text class="st mid" x="560" y="255">«entity»</text>
+  <text class="th mid" x="560" y="270">StockMovement</text>
+  <text class="ts mid" x="560" y="292">kind · qty_delta</text>
+  <text class="ts mid" x="560" y="306">corrects (0..1)</text>
+
+  <rect class="box" x="474" y="334" width="172" height="72"/>
+  <line class="sep" x1="474" y1="370" x2="646" y2="370"/>
+  <text class="st mid" x="560" y="345">«entity»</text>
+  <text class="th mid" x="560" y="360">StockAdjustment</text>
+  <text class="ts mid" x="560" y="382">reason · qty_delta</text>
+  <text class="ts mid" x="560" y="396">count (0..1)</text>
+
+  <!-- Relações do Estoque -->
+  <polygon points="560,142 565,148 560,154 555,148" fill="#2C2C2A"/>
+  <line class="arr" x1="560" y1="154" x2="560" y2="164" marker-end="url(#arrow)"/>
+  <text class="ts" x="568" y="158">+</text>
+  <line class="arr" x1="560" y1="224" x2="560" y2="242" marker-end="url(#arrow)"/>
+  <text class="ts" x="568" y="233">1</text>
+  <line class="arr" x1="560" y1="334" x2="560" y2="318" marker-end="url(#arrow)"/>
+  <text class="ts" x="568" y="326">1</text>
+  <line class="arr" x1="329" y1="156" x2="329" y2="182" marker-end="url(#arrow)"/>
+  <line class="arr" x1="414" y1="213" x2="472" y2="262" marker-end="url(#arrow)"/>
+  <text class="ts" x="452" y="264">*</text>
+  <line class="arr" x1="414" y1="306" x2="472" y2="290" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text class="ts" x="450" y="285">*</text>
+
+  <!-- Interface entre os módulos -->
+  <line class="arr" x1="194" y1="113" x2="203" y2="113" marker-end="url(#arrow)"/>
+  <circle class="iface" cx="214" cy="113" r="9"/>
+  <text class="on-iface mid" x="214" y="113">i</text>
+  <line class="arr" x1="223" y1="113" x2="242" y2="113" marker-end="url(#arrow)"/>
+</svg>

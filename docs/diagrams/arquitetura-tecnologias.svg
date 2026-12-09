@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="480" viewBox="0 0 680 480" role="img">
+  <title>Arquitetura e tecnologias da mercearia autônoma</title>
+  <desc>Molduras para interfaces, aplicação Python e dados; ícones para cada peça com a tecnologia embaixo; nuvem para o OpenRouter; etiquetas indicam o que está pronto, em andamento ou planejado.</desc>
+  <style>
+    text { font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; dominant-baseline: central; }
+    .th { font-size: 15px; font-weight: 600; fill: #2C2C2A; }
+    .t { font-size: 14px; fill: #2C2C2A; }
+    .ts { font-size: 12px; fill: #5F5E5A; }
+    .mid { text-anchor: middle; }
+    .frame { fill: none; stroke: #B4B2A9; stroke-width: 1; stroke-dasharray: 6 4; }
+    .arr { stroke: #5F5E5A; stroke-width: 1.2; fill: none; }
+    .blue { fill: #E6F1FB; stroke: #185FA5; stroke-width: 0.8; }
+    .teal { fill: #E1F5EE; stroke: #0F6E56; stroke-width: 0.8; }
+    .gray { fill: #F1EFE8; stroke: #5F5E5A; stroke-width: 0.8; }
+    .green { fill: #EAF3DE; stroke: #3B6D11; stroke-width: 0.8; }
+    .amber { fill: #FAEEDA; stroke: #854F0B; stroke-width: 0.8; }
+    .ink { fill: #185FA5; }
+    .line-ink { stroke: #185FA5; stroke-width: 1.5; fill: none; }
+    .on-blue { fill: #0C447C; }
+    .on-green { fill: #27500A; }
+    .on-amber { fill: #633806; }
+    .on-gray { fill: #444441; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="680" height="480" fill="#FFFFFF"/>
+
+  <text class="th" x="24" y="28">Arquitetura e tecnologias</text>
+  <text class="ts" x="24" y="48">Etiquetas: verde pronto · amarelo em andamento · cinza planejado</text>
+
+  <!-- Molduras -->
+  <rect class="frame" x="24" y="70" width="150" height="250" rx="12"/>
+  <text class="ts" x="36" y="88">Interfaces</text>
+  <rect class="frame" x="200" y="70" width="280" height="250" rx="12"/>
+  <text class="ts" x="212" y="88">Aplicação · Python 3.12</text>
+  <rect class="frame" x="200" y="350" width="280" height="110" rx="12"/>
+  <text class="ts" x="212" y="368">Dados</text>
+
+  <!-- CLI -->
+  <rect class="blue" x="75" y="100" width="48" height="34" rx="5"/>
+  <text class="t on-blue mid" x="99" y="117">&gt;_</text>
+  <text class="t mid" x="99" y="150">CLI</text>
+  <text class="ts mid" x="99" y="166">Typer</text>
+  <rect class="gray" x="59" y="176" width="80" height="16" rx="8"/>
+  <text class="ts on-gray mid" x="99" y="184">planejado</text>
+
+  <!-- Web -->
+  <rect class="blue" x="75" y="210" width="48" height="34" rx="5"/>
+  <line x1="75" y1="219" x2="123" y2="219" class="line-ink" stroke-width="0.8"/>
+  <circle class="ink" cx="81" cy="214.5" r="1.5"/>
+  <circle class="ink" cx="86" cy="214.5" r="1.5"/>
+  <text class="t mid" x="99" y="260">Web de aprovação</text>
+  <text class="ts mid" x="99" y="276">FastAPI · HTMX</text>
+  <rect class="gray" x="59" y="286" width="80" height="16" rx="8"/>
+  <text class="ts on-gray mid" x="99" y="294">planejado</text>
+
+  <!-- Pessoa -->
+  <circle class="gray" cx="99" cy="364" r="8"/>
+  <rect class="gray" x="85" y="376" width="28" height="16" rx="8"/>
+  <text class="t mid" x="99" y="408">Você</text>
+  <text class="ts mid" x="99" y="424">aprova as compras</text>
+  <line class="arr" x1="99" y1="352" x2="99" y2="324" marker-end="url(#arrow)"/>
+
+  <!-- Harness -->
+  <circle class="blue" cx="270" cy="117" r="17"/>
+  <circle cx="270" cy="117" r="6" class="line-ink"/>
+  <line x1="270" y1="100" x2="270" y2="106" class="line-ink"/>
+  <line x1="270" y1="128" x2="270" y2="134" class="line-ink"/>
+  <line x1="253" y1="117" x2="259" y2="117" class="line-ink"/>
+  <line x1="281" y1="117" x2="287" y2="117" class="line-ink"/>
+  <text class="t mid" x="270" y="150">Harness</text>
+  <text class="ts mid" x="270" y="166">orquestra o caso</text>
+  <rect class="gray" x="230" y="176" width="80" height="16" rx="8"/>
+  <text class="ts on-gray mid" x="270" y="184">planejado</text>
+
+  <!-- Agentes -->
+  <line x1="410" y1="96" x2="410" y2="103" class="line-ink"/>
+  <circle class="ink" cx="410" cy="95" r="2.5"/>
+  <rect class="blue" x="393" y="103" width="34" height="30" rx="7"/>
+  <circle class="ink" cx="403" cy="116" r="3"/>
+  <circle class="ink" cx="417" cy="116" r="3"/>
+  <line x1="404" y1="125" x2="416" y2="125" class="line-ink"/>
+  <text class="t mid" x="410" y="150">Agentes (LLM)</text>
+  <text class="ts mid" x="410" y="166">2 papéis</text>
+  <rect class="gray" x="370" y="176" width="80" height="16" rx="8"/>
+  <text class="ts on-gray mid" x="410" y="184">planejado</text>
+
+  <!-- Simulador -->
+  <rect class="blue" x="253" y="210" width="34" height="34" rx="6"/>
+  <circle class="ink" cx="262" cy="219" r="2.5"/>
+  <circle class="ink" cx="270" cy="227" r="2.5"/>
+  <circle class="ink" cx="278" cy="235" r="2.5"/>
+  <text class="t mid" x="270" y="260">Simulador</text>
+  <text class="ts mid" x="270" y="276">NumPy · YAML</text>
+  <rect class="amber" x="220" y="286" width="100" height="16" rx="8"/>
+  <text class="ts on-amber mid" x="270" y="294">em andamento</text>
+
+  <!-- Domínio -->
+  <rect class="blue" x="393" y="210" width="34" height="34" rx="4"/>
+  <text class="ts on-blue mid" x="410" y="227">DDD</text>
+  <text class="t mid" x="410" y="260">Domínio</text>
+  <text class="ts mid" x="410" y="276">Estoque em Python</text>
+  <rect class="green" x="381" y="286" width="58" height="16" rx="8"/>
+  <text class="ts on-green mid" x="410" y="294">pronto</text>
+
+  <!-- OpenRouter -->
+  <ellipse class="blue" cx="588" cy="138" rx="40" ry="18" stroke-width="0"/>
+  <circle class="blue" cx="571" cy="126" r="15" stroke-width="0"/>
+  <circle class="blue" cx="600" cy="121" r="18" stroke-width="0"/>
+  <text class="t mid" x="588" y="178">OpenRouter</text>
+  <text class="ts mid" x="588" y="194">LLM via API</text>
+  <text class="ts mid" x="588" y="210">Ministral 3B · Qwen</text>
+  <rect class="gray" x="548" y="220" width="80" height="16" rx="8"/>
+  <text class="ts on-gray mid" x="588" y="228">planejado</text>
+
+  <!-- PostgreSQL -->
+  <ellipse class="teal" cx="248" cy="420" rx="18" ry="6"/>
+  <rect x="230" y="386" width="36" height="34" fill="#E1F5EE"/>
+  <ellipse class="teal" cx="248" cy="386" rx="18" ry="6"/>
+  <line x1="230" y1="386" x2="230" y2="420" stroke="#0F6E56" stroke-width="0.8"/>
+  <line x1="266" y1="386" x2="266" y2="420" stroke="#0F6E56" stroke-width="0.8"/>
+  <text class="t" x="284" y="392">PostgreSQL 18</text>
+  <text class="ts" x="284" y="410">pgvector · core · sim</text>
+  <rect class="green" x="284" y="420" width="58" height="16" rx="8"/>
+  <text class="ts on-green mid" x="313" y="428">pronto</text>
+
+  <!-- Ligações -->
+  <line class="arr" x1="174" y1="195" x2="198" y2="195" marker-end="url(#arrow)"/>
+  <line class="arr" x1="480" y1="130" x2="544" y2="130" marker-end="url(#arrow)"/>
+  <line class="arr" x1="340" y1="320" x2="340" y2="348" marker-end="url(#arrow)"/>
+</svg>
