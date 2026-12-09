@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, date, datetime, time
+from decimal import Decimal
 from statistics import mean
 
 import pytest
@@ -31,6 +32,7 @@ def scenario(*products: ProductDemand, horizon_days: int = 28) -> Scenario:
         weekday_factors=(1.0, 1.0, 1.0, 1.0, 1.0, 1.3, 1.2),
         sync_delay_minutes=(1, 10),
         products=products or (WATER, COKE),
+        opening_cost_ratio=Decimal("0.65"),
     )
 
 
@@ -124,8 +126,14 @@ Change = Callable[[Scenario], Scenario]
         (lambda s: replace(s, weekday_factors=(1.0,) * 6 + (-1.0,)), "negativo"),
         (lambda s: replace(s, sync_delay_minutes=(10, 1)), "sincronização"),
         (lambda s: replace(s, products=(WATER, WATER)), "repetido"),
+        (lambda s: replace(s, opening_cost_ratio=Decimal("0")), "custo inicial"),
+        (lambda s: replace(s, opening_cost_ratio=Decimal("1.2")), "custo inicial"),
     ],
 )
 def test_invalid_scenarios_are_refused(change: Change, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         change(scenario())
+
+
+def test_opening_cost_is_a_share_of_the_price() -> None:
+    assert scenario().opening_unit_cost(Decimal("4.99")) == Decimal("3.2435")
