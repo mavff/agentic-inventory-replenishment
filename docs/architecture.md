@@ -1,95 +1,46 @@
 # Arquitetura
 
-> **Arquitetura-alvo.** Este documento descreve o desenho aprovado. Cada seção indica o incremento que a implementa; o estado real está no [README](../README.md).
+> Como o sistema é montado: estilo, camadas, quem decide o quê, permissões e estados. As classes estão em [domain-model.md](domain-model.md), o funcionamento dos agentes em [agentic-system.md](agentic-system.md) e as tabelas em [database/](database/00-overview.md). O estado real está no [README](../README.md).
 
 ## Estilo
 
-Monólito modular hexagonal (Ports & Adapters) com DDD tático leve:
+![Arquitetura e tecnologias](diagrams/arquitetura-tecnologias.svg)
 
-- **Domínio** (`inventory`, `catalog`, `replenishment`, `sourcing`, `purchasing`): regras puras, sem IO, testáveis sem banco. Contextos, classes e linguagem ubíqua: [domain-model.md](domain-model.md).
-- **Aplicação**: casos de uso que coordenam o domínio dentro de uma transação (`UnitOfWork`), além do harness e dos agentes (`harness`, `agents`), que atuam no domínio só por ferramentas.
-- **Infraestrutura**: adaptadores das portas (`LLMClient`, `Retriever`, `SupplierGateway`, `ClerkGateway`, `Clock`) e repositórios PostgreSQL.
-- **Interfaces**: CLI (Typer) para simulação e avaliação; web (FastAPI + Jinja2 + HTMX) para acompanhamento e aprovação.
+Monólito modular hexagonal: o domínio não conhece o banco, o OpenRouter nem a web; a dependência sempre aponta para dentro.
 
-A dependência aponta sempre para dentro: o domínio não conhece o banco, o OpenRouter nem a web.
-
-## Componentes
-
-```mermaid
-flowchart TD
-    subgraph World["Mundo simulado (schema sim: invisível ao agente)"]
-        SIM["Simulador: relógio, demanda, estoque físico, avarias, fornecedores, repositor"]
-    end
-    subgraph Store["Registros da loja (schema core)"]
-        DOM["Serviços de domínio: estoque, compras, aprovações"]
-        PG[("PostgreSQL")]
-    end
-    subgraph Brain["Decisão"]
-        POL["Política (R,S) + projeção: determinística"]
-        H["Harness: roteador, contexto, guardas, pendências, trace"]
-        AA["Agente de abastecimento"]
-        AF["Agente de fornecedores"]
-        LLM["Porta LLMClient: OpenRouter ou ScriptedLLM"]
-        RAG["Retriever: FTS, depois híbrido"]
-    end
-    UI["Web de aprovação + CLI"]
-    EV["Avaliador: lê sim + core + traces"]
-    SIM -->|"vendas, entregas, contagens"| DOM --> PG
-    PG -->|"views por papel: só o que a loja sabe agora"| H
-    H --> POL
-    H --> AA --> LLM
-    AA -->|"delegação com limites"| AF --> LLM
-    AF --> RAG --> PG
-    H -->|"comandos validados"| DOM
-    UI -->|"aprova a versão exata"| DOM
-    EV --> PG
-```
-
-| Componente | Responsabilidade | Incremento |
+| Camada | Pacotes | Regra |
 |---|---|---|
-| Simulador | Relógio, demanda, estoque físico, eventos de venda, contagem, fornecedor e entrega; cenários reproduzíveis por semente | 2 |
-| PostgreSQL + domínio | Saldo oficial, movimentações, contagens, cotações, pedidos, aprovações e trilhas; operações com validação e transação | 1, 3 |
-| Política (R,S) | Previsão, alvo S, posição de estoque, necessidade, arredondamento, projeção e data de risco | 3 |
-| Harness | Fluxo híbrido, contexto, ferramentas, limites, pendências assíncronas, evidências e aprovações | 5 |
-| Agente de abastecimento | Escolhe a próxima investigação e consolida necessidades; prepara a proposta | 5 |
-| Agente de fornecedores | Busca ofertas, normaliza cotações, interpreta respostas, negocia dentro de limites | 6 |
-| Avaliador | Compara decisões, impacto comercial e estado final do banco | 7 |
+| Domínio | `inventory`, `catalog`, `replenishment`, `sourcing`, `purchasing`, `simulation` | regras puras, sem IO, testáveis sem banco |
+| Aplicação | serviços, `harness`, `agents` | coordena o domínio numa transação; agentes só agem por tools |
+| Infraestrutura | `infrastructure/db`, `llm`, `retrieval`, `gateways` | adaptadores das portas (`LLMClient`, `Retriever`, `SupplierGateway`, `Clock`) |
+| Interfaces | CLI (Typer), web (FastAPI + Jinja2 + HTMX) | entrada de quem usa |
 
 ## Quem decide o quê
 
-| Política e regras (sem LLM) | Julgamento do agente (SLM) | Aprovador humano |
+| Quem | Decide | Exemplos |
 |---|---|---|
-| previsão, S, posição de estoque, necessidade, arredondamento por caixa, projeção por data, data de risco, custo total, orçamento, margem, espaço, pré-checagens, idempotência | próxima investigação (esperar, contar, investigar pedido, cotar, propor) quando há ambiguidade; interpretar mensagens de fornecedor; pedir esclarecimento; negociar dentro de limites; redigir justificativa; propor correção de estoque; escalar | aprovar, editar ou rejeitar propostas; cancelar saldo; aceitar substituição; primeira compra com fornecedor novo; mudar sortimento obrigatório |
+| Política e regras (sem LLM) | tudo que é cálculo | previsão, alvo S, necessidade, arredondamento, custo, orçamento, idempotência |
+| Agente (LLM) | o próximo passo quando há ambiguidade | esperar, contar, cotar, propor; interpretar fornecedor; justificar |
+| Você | o que compromete dinheiro ou sortimento | aprovar, editar ou rejeitar; cancelar saldo; fornecedor novo |
 
-O roteador do harness resolve sem LLM os casos triviais (sem necessidade, sem divergência e sem pendência → esperar). Isso economiza tokens e é medido na avaliação (ablação).
+Casos triviais (sem necessidade, divergência ou pendência) são resolvidos por regra, sem LLM: economiza tokens e é medido na avaliação.
 
-## Dados e permissões (incremento 1)
+## Dados e permissões
 
-| Schema | Conteúdo | Quem acessa |
+| Papel | Lê | Escreve |
 |---|---|---|
-| `core` | registros oficiais da loja, inclusive documentos de fornecedores | serviços de domínio |
-| `replenishment_view` | views para o agente de abastecimento, sem texto bruto de fornecedores | agente de abastecimento (somente leitura) |
-| `supplier_view` | views para o agente de fornecedores, com mensagens e documentos | agente de fornecedores (somente leitura) |
-| `agent` | casos, passos, pendências, chamadas de ferramenta e de LLM | harness |
-| `sim` | verdade do mundo: demanda real, estoque físico, avarias ocultas, eventos futuros | simulador e avaliador |
-| `eval` | resultados de avaliação | avaliador |
+| `merc_admin` | tudo | migrações e carga do cadastro |
+| `merc_domain` | `core` | fatos em `core` (só INSERT) e o relógio da loja |
+| `merc_simulator` | `core`, `sim` | a verdade do mundo em `sim` |
+| `merc_replenishment_agent` | `replenishment_view` | nada |
+| `merc_supplier_agent` | `supplier_view` | nada |
+| `merc_eval` | tudo | resultados em `eval` (incremento 7) |
 
-| Papel | Permissão |
-|---|---|
-| `merc_admin` | migrações (superusuário do container) |
-| `merc_domain` | escreve via serviços de domínio: INSERT em fatos; UPDATE só no relógio e em colunas preenchidas uma vez |
-| `merc_simulator` | escreve a verdade do mundo em `sim` |
-| `merc_replenishment_agent` | SELECT apenas em `replenishment_view` |
-| `merc_supplier_agent` | SELECT apenas em `supplier_view` |
-| `merc_eval` | leitura de tudo |
-
-**Ledger de estoque:** `stock_movements` só recebe INSERT. Cada lançamento tem `occurred_at` (quando o fato aconteceu) e `recorded_at` (quando a loja ficou sabendo). Uma correção é um novo lançamento com `corrects_movement_id`. `stock_balances` é uma projeção atualizada na mesma transação, com lock de linha.
-
-O modelo completo, nos níveis conceitual, lógico e físico, está em [database/](database/00-overview.md).
+O ledger de estoque só recebe INSERT, e cada fato tem dois tempos: quando aconteceu e quando a loja soube. Detalhes em [database/](database/00-overview.md).
 
 ## Estados do negócio
 
-Os estados de proposta e de pedido são derivados dos fatos registrados (views). As transições do caso ficam numa tabela do banco, garantida por chave estrangeira. Um evento repetido (por exemplo, confirmação duplicada) não muda o estado.
+Os estados são derivados dos fatos (views), nunca editados; um evento repetido não muda o estado.
 
 **Caso de abastecimento** (incremento 5)
 
@@ -142,28 +93,26 @@ flowchart TD
     T["Gatilho: revisão diária/semanal ou evento"] --> C["Política calcula fatos"]
     C --> R{"Regra resolve?"}
     R -->|"sim"| D["Decisão por regra"]
-    R -->|"não"| X["ContextBuilder: resumo compacto + ações permitidas no estado"]
-    X --> L["SLM escolhe ação"]
-    L --> G{"Guardas: schema, papel, estado, negócio, orçamento, idempotência"}
+    R -->|"não"| X["Context builder: resumo + tools permitidas no estado"]
+    X --> L["LLM escolhe a ação"]
+    L --> G{"Guardrails: schema, papel, estado, negócio, orçamento, idempotência"}
     G -->|"bloqueada"| F["Erro como feedback (até 2 reparos) ou escalar"]
     F --> L
-    G -->|"permitida"| E["Ferramenta chama serviço de domínio (transação)"]
-    E --> P["Persistir passo, evidência, tokens, latência"]
+    G -->|"permitida"| E["Tool chama o serviço de domínio (transação)"]
+    E --> P["Grava passo, evidência, tokens e latência"]
     D --> P
-    P --> W{"Espera resposta assíncrona?"}
+    P --> W{"Espera resposta?"}
     W -->|"sim"| Q["Pendência com prazo; caso suspenso"]
     W -->|"não"| N{"Caso concluído?"}
     N -->|"não"| X
     N -->|"sim"| Z["Encerrar"]
 ```
 
-Ferramentas por tipo de acesso: **consulta** (saldo, vendas, contagens, movimentos, pedidos, projeção, resultado da política) · **evidência** (contagem, cotação, previsão de entrega, antecipação, esclarecimento) · **preparação** (esperar, preparar proposta, pedir aprovação, propor correção) · **execução** (somente após aprovação válida, via domínio). O agente não recebe SQL livre no piloto.
-
-O conteúdo vindo de fornecedores é tratado como dado: o agente de fornecedores o converte em uma oferta tipada, validada por código, e o agente de abastecimento nunca recebe o texto bruto.
+O agente nunca recebe SQL livre: só tools tipadas, e só as permitidas no estado do caso.
 
 ## Fluxo ponta a ponta (exemplo com dados de simulação)
 
-Água Mineral Fonte Aurora 1,5 L (fictícia), fardo de 6, revisão semanal de segunda-feira (D8).
+Água Mineral Fonte Aurora 1,5 L (fictícia), fardo de 6, revisão de segunda-feira (D8).
 
 ```mermaid
 sequenceDiagram
@@ -176,41 +125,36 @@ sequenceDiagram
     actor U as Aprovador
     Sim->>D: vendas D1–D7 (algumas sincronizadas com atraso)
     H->>D: revisão D8: S = 45, posição = 30, necessidade = 15
-    H->>AA: resumo do caso + ações permitidas
+    H->>AA: resumo do caso + tools permitidas
     AA-->>H: request_quotes(água, 15 un, chegar antes de D15)
     H->>AF: delegação com limites
     AF->>D: fornecedores cadastrados + trechos RAG (frete, mínimo)
     AF->>Sim: pedidos de cotação (Alfa, Beta)
     Sim-->>H: respostas em texto (D8 14:00)
-    H->>AF: interpretar respostas
     AF-->>H: ofertas normalizadas + evidências
-    H->>AA: ofertas comparáveis
     AA-->>H: prepare_proposal(Alfa, 3 fardos = 18 un)
     H->>D: proposta PR-0012 v1 (hash)
     U->>D: aprova a v1 (AP-0031)
     H->>D: pré-checagens, PO-0013 (chave de idempotência = AP-0031)
-    Sim-->>D: confirmação, e em D10: 16 aceitas + ocorrência de 2 avariadas
+    Sim-->>D: em D10: 16 aceitas + 2 avariadas
 ```
 
-**Primeira alteração de estado que demonstra a solução:** a aprovação AP-0031 (versão 1) gera o PO-0013, e um reenvio não cria um segundo pedido; em D10, o movimento `+16 RECEIPT` vinculado ao PO entra no ledger.
+A aprovação AP-0031 gera um único PO-0013, mesmo com reenvio; em D10, o lançamento `+16 RECEIPT` entra no ledger.
 
 ## Padrões de projeto
 
-| Onde | Padrão | Princípio |
+| Onde | Padrão | Por quê |
 |---|---|---|
-| `LLMClient`, `Retriever`, `SupplierGateway`, `ClerkGateway`, `Clock` | Ports & Adapters | DIP |
-| Repositórios + `UnitOfWork` | Repository / Unit of Work | SRP, consistência transacional |
-| Política, previsão, arredondamento, demanda simulada, estratégia de tool calling | Strategy | OCP |
-| Ferramentas | Command + Registry por papel | OCP, ISP |
-| Guardas | Chain of Responsibility | SRP |
-| Status de proposta e pedido; estados do caso | Estado derivado dos fatos; máquina de estados como dados | SRP |
-| Tracing de LLM e ferramentas | Decorator | OCP |
-| Ciclo cotação → pedido → recebimento | Process Manager (Saga) com pendências persistidas | robustez assíncrona |
-| Pedidos elegíveis na posição de estoque | Specification | SRP |
-| `ContextBuilder`, `ProposalBuilder` | Builder | legibilidade |
-| Indexação e busca nos documentos de fornecedor (RAG) | Pipes and Filters, em processo | SRP: cada etapa testável sozinha |
-
-O RAG fica dentro do monólito, como funções encadeadas, e não em serviços separados: o acervo é pequeno e a busca roda no próprio PostgreSQL (busca textual, depois híbrida com pgvector), sob as mesmas views e papéis. Cada busca é um pipeline linear; quem decide buscar de novo é o agente de fornecedores, o que corresponde ao fluxo em laço do Modular RAG. Como `Retriever` é uma porta, levar a busca para um serviço exigiria trocar só o adaptador.
+| `LLMClient`, `Retriever`, `SupplierGateway`, `Clock` | Ports & Adapters | trocar tecnologia sem mexer no domínio |
+| Repositórios + `UnitOfWork` | Repository, Unit of Work | tudo confirmado junto ou nada |
+| Política, previsão, procura simulada, tool calling | Strategy | variar o algoritmo por configuração |
+| Tools | Command + Registry por papel | cada agente só vê as suas |
+| Guardrails | Chain of Responsibility | uma regra por elo |
+| Estados de proposta, pedido e caso | estado derivado dos fatos | o status nunca diverge dos fatos |
+| Tracing de LLM e tools | Decorator | medir sem alterar o cliente |
+| Cotação → pedido → recebimento | Process Manager com pendências | respostas que chegam depois |
+| `ContextBuilder`, `ProposalBuilder` | Builder | montar objetos grandes passo a passo |
+| RAG nos documentos de fornecedor | Pipes and Filters, no próprio processo | cada etapa testável; busca no PostgreSQL |
 
 ## Referências
 
