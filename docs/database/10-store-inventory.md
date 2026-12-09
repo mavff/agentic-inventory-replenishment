@@ -1,21 +1,21 @@
-# Loja, catálogo, estoque e vendas (incremento 1)
+# Loja, catálogo, estoque e vendas (incremento 1 ✅)
 
-> **Desenho-alvo, níveis lógico e físico.** Detalha as entidades do incremento 1 da [visão geral](00-overview.md). Tudo fica no schema `core`, salvo as views por papel. O estado real está no [README](../../README.md).
+> Modelos lógico e físico das entidades do incremento 1 da [visão geral](00-overview.md), todas no schema `core`, mais as views de cada agente. Tudo aqui já existe nas migrações 0001 a 0003.
 
-## 1. Regras adicionais desta área
+## 1. Regras adicionais
 
 Complementam R1–R25 da visão geral.
 
-| # | Regra | Motivo | Status |
-|---|---|---|---|
-| R26 | O saldo oficial pode ficar negativo. Isso não bloqueia o registro da venda e vira evidência de divergência. | uma venda registrada antes de um recebimento é um fato real; recusá-la apagaria informação | proposta |
-| R27 | Todo par local × produto começa com um lançamento de abertura (`OPENING`, quantidade ≥ 0), que fixa o custo inicial. | o custo médio precisa de um ponto de partida | proposta |
-| R28 | Um registro só entra no banco quando fica disponível para a loja (`recorded_at` ≤ agora da loja). Atrasos pendentes ficam no simulador. | o saldo atualizado por trigger nunca inclui o que a loja ainda não sabe (R17) | proposta |
-| R29 | Os códigos de barras do piloto são EAN-13 fictícios com prefixo 2, faixa que a GS1 reserva para uso interno das lojas. | requisitos pedem identificadores fictícios; não colidem com produtos reais | proposta |
+| # | Regra | Por quê |
+|---|---|---|
+| R26 | O saldo oficial pode ficar negativo; isso não bloqueia a venda e vira evidência de divergência. | recusar a venda apagaria um fato real |
+| R27 | Todo par local × produto começa com um lançamento de abertura (`OPENING`, quantidade ≥ 0), que fixa o custo inicial. | o custo médio precisa de um ponto de partida |
+| R28 | Um registro só entra quando a loja já pode saber dele (`recorded_at` ≤ agora da loja). | o saldo nunca inclui o que a loja ainda não sabe (R17) |
+| R29 | Os códigos de barras do piloto são EAN-13 fictícios com prefixo 2, faixa reservada para uso interno. | não colidem com produtos reais |
 
 ## 2. Modelo lógico
 
-Notação de Codd: `RELAÇÃO(atributos)`; **negrito** = chave primária; *itálico* = chave estrangeira. "CK" lista as chaves candidatas.
+Notação de Codd: `RELAÇÃO(atributos)`; **negrito** = chave primária; *itálico* = chave estrangeira; CK = chaves candidatas.
 
 | Relação | CK | Chaves estrangeiras |
 |---|---|---|
@@ -37,32 +37,19 @@ Notação de Codd: `RELAÇÃO(atributos)`; **negrito** = chave primária; *itál
 
 ¹ Chave candidata só entre os valores não nulos: o `UNIQUE` do SQL não compara `NULL`.
 
-### 2.1 Dependências funcionais e formas normais
+### 2.1 Formas normais
 
-Dependências consideradas (vêm das regras, não de amostras de dados):
+As únicas dependências funcionais são as que partem das chaves candidatas acima, então todas as relações de base estão em BCNF. Três escolhas sustentam isso:
 
-- STORES: id → code, name, timezone; code → id.
-- LOCATIONS: id → store_id, code, name, kind; {store_id, code} → id.
-- PRODUCTS: id → todos os atributos; sku → id; barcode → id.
-- PRODUCT_PRICES: {store_id, product_id, valid_from} → unit_price.
-- SUPPLIER_TERMS: {supplier_id, valid_from} → condições.
-- SUPPLIER_PRODUCTS: {supplier_id, supplier_sku} → product_id, pack_size, min_order_packs; {supplier_id, product_id, pack_size} → supplier_sku.
-- SALES: id → location_id, channel, occurred_at, recorded_at; external_ref → id.
-- SALE_LINES: {sale_id, line_no} → product_id, qty, unit_price.
-- PHYSICAL_COUNTS: id → todos; external_ref → id.
-- STOCK_MOVEMENTS: id → todos; idempotency_key → id; sale_line_id → id; adjustment_id → id.
+1. **SALES não guarda `store_id`.** Como `location_id → store_id`, guardar a loja criaria uma dependência transitiva e permitiria um cupom apontar para um local de outra loja.
+2. **Ajuste é um subtipo.** Motivo, contagem e autorização só existem em ajustes, então ficam em STOCK_ADJUSTMENTS (1:1 com o lançamento), não em colunas quase sempre nulas do ledger.
+3. **`sale_lines.unit_price` não é redundante:** é o preço cobrado de fato, que pode ter desconto.
 
-Análise:
-
-1. **BCNF:** com essas dependências, toda dependência não trivial tem uma superchave do lado esquerdo em todas as relações de base.
-2. **3FN exigiu tirar `store_id` de SALES.** Como `location_id → store_id`, guardar a loja no cupom criaria a dependência transitiva id → location_id → store_id e permitiria um cupom apontar para um local de outra loja. A loja do cupom é obtida pelo local.
-3. **Subtipo em vez de colunas quase sempre nulas:** motivo, contagem e autorização só existem em ajustes. Por isso ficam em STOCK_ADJUSTMENTS (1:1 com o movimento), e não no ledger.
-4. **`sale_lines.unit_price` não é redundante** com PRODUCT_PRICES: é o preço efetivamente cobrado (pode haver desconto), um fato da venda.
-5. **Redundância controlada (DB6):** o movimento repete produto, local, quantidade e instantes da origem, e a trigger `check_movement_source` garante que as cópias coincidem. STOCK_BALANCES é uma agregação materializada do ledger e fica fora da análise; seu invariante é testado.
+A redundância que existe é controlada (DB6): o lançamento repete produto, local, quantidade e instantes da origem, e a trigger `check_movement_source` garante que coincidem. STOCK_BALANCES é uma agregação do ledger, com o invariante testado.
 
 ## 3. Modelo físico
 
-Schema `core`. Tipos do PostgreSQL 18; `numeric 12,2` significa `numeric(12,2)`.
+Schema `core`, PostgreSQL 18; `numeric 12,2` significa `numeric(12,2)`.
 
 ### 3.1 Catálogo e loja
 
@@ -216,27 +203,27 @@ erDiagram
     stock_movements ||..o| stock_balances : "last_movement_id"
 ```
 
-Os tipos `RECEIPT` e a coluna `receipt_line_id` entram no ledger no incremento 3; `count_request_id` entra em `physical_counts` no incremento 5.
+O tipo `RECEIPT` e a coluna `receipt_line_id` entram no ledger no incremento 3; `count_request_id` entra em `physical_counts` no incremento 5.
 
 ### 3.3 Restrições declarativas
 
 | Tabela | Restrição | Garante |
 |---|---|---|
 | todas com `occurred_at` | `CHECK (recorded_at >= occurred_at)` | R4 |
-| `locations` | `UNIQUE (store_id, code)`; `kind IN ('SALES_FLOOR','BACKROOM')` | código único dentro da loja |
+| `locations` | `UNIQUE (store_id, code)`; `kind IN ('SALES_FLOOR','BACKROOM')` | código único na loja |
 | `products` | `shelf_life_days > 0`; `barcode ~ '^2[0-9]{12}$'` | R22, R29 |
 | `product_prices` | `UNIQUE (store_id, product_id, valid_from)`; `unit_price >= 0` | R23 |
 | `suppliers` | `status IN ('ACTIVE','CANDIDATE','INACTIVE')` | R15 |
-| `supplier_terms` | `UNIQUE (supplier_id, valid_from)`; `lead_time_days > 0`; `lead_time_basis IN ('CALENDAR','BUSINESS')`; valores `>= 0`; `free_freight_threshold IS NULL OR free_freight_threshold > 0` | R21 |
-| `supplier_products` | `UNIQUE (supplier_id, supplier_sku)`; `UNIQUE (supplier_id, product_id, pack_size)`; `pack_size > 0`; `min_order_packs >= 1` | embalagens distintas do mesmo produto |
-| `sales` | `UNIQUE (external_ref)`; `channel IN ('SIMULATED','CHECKOUT')` | idempotência do cupom (DB8) |
+| `supplier_terms` | `UNIQUE (supplier_id, valid_from)`; `lead_time_days > 0`; `lead_time_basis IN ('CALENDAR','BUSINESS')`; valores `>= 0`; frete grátis nulo ou `> 0` | R21 |
+| `supplier_products` | `UNIQUE (supplier_id, supplier_sku)`; `UNIQUE (supplier_id, product_id, pack_size)`; `pack_size > 0`; `min_order_packs >= 1` | embalagens distintas |
+| `sales` | `UNIQUE (external_ref)`; `channel IN ('SIMULATED','CHECKOUT')` | cupom idempotente (DB8) |
 | `sale_lines` | `UNIQUE (sale_id, line_no)`; `line_no >= 1`; `qty > 0`; `unit_price >= 0` | R19 |
 | `physical_counts` | `UNIQUE (external_ref)`; `counted_qty >= 0` | R8 |
-| `stock_adjustments` | `reason IN ('DAMAGE','EXPIRY','LOSS','FOUND','COUNT_DIFFERENCE')`; `reason <> 'COUNT_DIFFERENCE' OR physical_count_id IS NOT NULL` | R7, R8 |
-| `stock_movements` | `UNIQUE (idempotency_key)`; `UNIQUE (sale_line_id)`; `UNIQUE (adjustment_id)`; índice único parcial `(location_id, product_id) WHERE kind = 'OPENING'`; `unit_cost >= 0`; arco exclusivo (abaixo) | R3, R5, R27, DB7 |
+| `stock_adjustments` | `reason IN ('DAMAGE','EXPIRY','LOSS','FOUND','COUNT_DIFFERENCE')`; `COUNT_DIFFERENCE` exige `physical_count_id` | R7, R8 |
+| `stock_movements` | `UNIQUE` em `idempotency_key`, `sale_line_id` e `adjustment_id`; uma abertura por par (índice único parcial); `unit_cost >= 0`; arco exclusivo | R3, R5, R27, DB7 |
 | `store_clock` | `CHECK (id = 1)` | um único relógio |
 
-Arco exclusivo do ledger: cada tipo de movimento exige exatamente a origem certa e o sinal certo.
+Arco exclusivo do ledger: cada tipo de lançamento exige a origem e o sinal certos.
 
 ```sql
 CHECK (
@@ -253,22 +240,20 @@ CHECK (
 
 ### 3.4 Triggers
 
-Regras que cruzam tabelas ou dependem de estado não cabem em `CHECK`; ficam em triggers.
-
 | Trigger | Tabela | Quando | O que faz |
 |---|---|---|---|
-| `forbid_mutation` | `stock_movements`, `sales`, `sale_lines`, `physical_counts`, `stock_adjustments`, `product_prices`, `supplier_terms` | antes de UPDATE, DELETE ou TRUNCATE | recusa a operação (DB4) |
+| `forbid_mutation` | fatos do ledger, vendas, contagens, ajustes, preços e condições | antes de UPDATE, DELETE ou TRUNCATE | recusa (DB4) |
 | `require_available_record` | `sales`, `physical_counts`, `stock_movements` | antes de INSERT | recusa `recorded_at > core.store_now()` (R28) |
-| `check_movement_source` | `stock_movements` | antes de INSERT | confere produto, local, quantidade e instantes com a origem; aplica o sinal pelo motivo do ajuste; exige a abertura antes de outros tipos (R27); preenche `unit_cost` em vendas, ajustes e correções |
-| `apply_movement_to_balance` | `stock_movements` | depois de INSERT | atualiza saldo e custo médio com trava de linha; função `SECURITY DEFINER`, única forma de alterar `stock_balances` |
-| `sale_requires_lines` | `sales` | depois de INSERT, adiada até o COMMIT | cupom sem item é recusado (R19) |
-| `sale_line_requires_movement` | `sale_lines` | depois de INSERT, adiada até o COMMIT | item sem movimento é recusado; com o `UNIQUE`, a venda baixa **exatamente** uma vez (R5) |
-| `adjustment_requires_movement` | `stock_adjustments` | depois de INSERT, adiada até o COMMIT | ajuste sem movimento é recusado |
-| `clock_never_goes_back` | `store_clock` | antes de UPDATE | recusa `current_at` menor que o atual |
+| `check_movement_source` | `stock_movements` | antes de INSERT | confere o lançamento com a origem, aplica o sinal pelo motivo, exige a abertura (R27) e preenche `unit_cost`; roda como dona da tabela |
+| `apply_movement_to_balance` | `stock_movements` | depois de INSERT | atualiza saldo e custo médio com trava de linha; única forma de alterar `stock_balances` |
+| `sale_requires_lines` | `sales` | no COMMIT | cupom sem item é recusado (R19) |
+| `sale_line_requires_movement` | `sale_lines` | no COMMIT | item sem lançamento é recusado; com o `UNIQUE`, cada item baixa exatamente uma vez (R5) |
+| `adjustment_requires_movement` | `stock_adjustments` | no COMMIT | ajuste sem lançamento é recusado |
+| `clock_never_goes_back` | `store_clock` | antes de UPDATE | o relógio não volta; DELETE e TRUNCATE também são recusados |
 
 ### 3.5 Custo médio ponderado
 
-Com saldo anterior $q$, custo médio anterior $\bar c$, quantidade $\Delta$ e custo unitário $u$ do lançamento:
+Com saldo anterior $q$, custo médio anterior $\bar c$, quantidade $\Delta$ e custo unitário $u$ do lançamento (arredondado a 4 casas):
 
 $$
 \bar c' =
@@ -280,8 +265,6 @@ u & \text{se } \Delta > 0 \text{ e } q \le 0 \\
 \qquad q' = q + \Delta
 $$
 
-O resultado é arredondado para 4 casas.
-
 | Tipo | Quem define `unit_cost` |
 |---|---|
 | `OPENING` | informado no lançamento |
@@ -289,71 +272,61 @@ O resultado é arredondado para 4 casas.
 | `SALE`, `ADJUSTMENT` | a trigger: custo médio do momento |
 | `CORRECTION` | a trigger: custo do lançamento corrigido |
 
-Exemplo: saldo de 10 un a R$ 2,0000; entram 18 un a R$ 2,2000. Novo custo médio: (10 × 2,00 + 18 × 2,20) / 28 = 59,60 / 28 = **R$ 2,1286**. Uma venda de 4 un baixa 4 × 2,1286 = R$ 8,5144 de custo, e o custo médio não muda.
+Exemplo: saldo de 10 un a R$ 2,0000; entram 18 un a R$ 2,2000. Novo custo médio: (10 × 2,00 + 18 × 2,20) / 28 = **R$ 2,1286**. Uma venda de 4 un baixa 4 × 2,1286 = R$ 8,5144 de custo, e o custo médio não muda.
 
 ### 3.6 Índices
 
-O PostgreSQL não cria índice para chave estrangeira automaticamente. Além dos índices gerados por `PRIMARY KEY` e `UNIQUE`:
+O PostgreSQL não indexa chave estrangeira sozinho. Além dos índices de `PRIMARY KEY` e `UNIQUE`:
 
 | Índice | Serve a |
 |---|---|
 | `stock_movements (product_id, location_id, recorded_at)` | saldo conhecido em um instante |
 | `stock_movements (product_id, location_id, occurred_at)` | saldo de fato em um instante; divergências |
-| `stock_movements (corrects_movement_id)` | encontrar as correções de um lançamento |
+| `stock_movements (corrects_movement_id)` | correções de um lançamento |
 | `sales (location_id, occurred_at)` | vendas por período |
 | `sale_lines (product_id)` | vendas por produto |
 | `physical_counts (product_id, location_id, occurred_at)` | última contagem de um produto |
 
-Os volumes do piloto são pequenos; índices novos só entram com uma consulta real que os justifique.
+## 4. Views por agente
 
-## 4. Views por papel
+Todas usam `security_barrier` e rodam com os privilégios do dono: o agente lê a view sem acesso às tabelas, e só vê o que tem `recorded_at` ≤ agora da loja.
 
-Todas usam `security_barrier`, para que nenhum filtro seja contornado por funções na consulta, e rodam com os privilégios do dono da view: o agente lê a view sem ter acesso às tabelas.
-
-### 4.1 `replenishment_view` (agente de abastecimento)
-
-| View | Origem | Observação |
+| `replenishment_view` (abastecimento) | Origem | Observação |
 |---|---|---|
-| `store_now` | `store_clock` | o "agora" da loja |
-| `products` | `products` + `categories` | catálogo com o nome da categoria |
-| `current_prices` | `product_prices` | preço vigente por produto (`valid_from` ≤ agora) |
+| `store_now` | `store_clock` | o agora da loja |
+| `products` | `products` + `categories` | catálogo com a categoria |
+| `current_prices` | `product_prices` | preço vigente |
 | `stock_balances` | `stock_balances` | saldo e custo médio |
-| `stock_movements` | `stock_movements` | sem `idempotency_key`; `recorded_at` ≤ agora |
-| `daily_sales` | `sales` + `sale_lines` | unidades e faturamento por produto e dia, no fuso da loja |
-| `physical_counts` | `physical_counts` | contagens registradas |
-| `stock_adjustments` | `stock_adjustments` + `stock_movements` | motivo, quantidade e evidência |
-| `suppliers`, `supplier_products` | catálogo de fornecedores | — |
-| `current_supplier_terms` | `supplier_terms` | condição vigente de cada fornecedor |
+| `stock_movements` | `stock_movements` | sem `idempotency_key` |
+| `daily_sales` | `sales` + `sale_lines` | unidades e faturamento por dia, no fuso da loja |
+| `physical_counts`, `stock_adjustments` | contagens e ajustes | evidências |
+| `suppliers`, `supplier_products`, `current_supplier_terms` | fornecedores | condição vigente de cada um |
 
-### 4.2 `supplier_view` (agente de fornecedores)
-
-| View | Origem | Observação |
+| `supplier_view` (fornecedores) | Origem | Observação |
 |---|---|---|
 | `products` | `products` | catálogo |
-| `suppliers`, `supplier_products` | catálogo de fornecedores | — |
-| `supplier_terms` | `supplier_terms` | todas as versões, para comparar condições |
+| `suppliers`, `supplier_products` | fornecedores | — |
+| `supplier_terms` | `supplier_terms` | todas as versões, para comparar |
 
 O agente de fornecedores não vê estoque nem vendas: recebe produto, quantidade e prazo pela delegação.
 
-## 5. Permissões do incremento 1
+## 5. Permissões
 
-Cada papel conecta com credencial própria, definida fora das migrações.
-
-| Papel | Permissões |
+| Papel | Permissões nesta área |
 |---|---|
 | `merc_domain` | SELECT em `core`; INSERT em `sales`, `sale_lines`, `physical_counts`, `stock_adjustments`, `stock_movements`; UPDATE (`current_at`) em `store_clock` |
-| `merc_simulator` | SELECT em `core`; uso do schema `sim` (tabelas no incremento 2) |
-| `merc_replenishment_agent` | USAGE e SELECT em `replenishment_view` |
-| `merc_supplier_agent` | USAGE e SELECT em `supplier_view` |
+| `merc_simulator` | SELECT em `core` (o que ele grava em `sim` está em [20-simulation.md](20-simulation.md)) |
+| `merc_replenishment_agent` | SELECT em `replenishment_view` |
+| `merc_supplier_agent` | SELECT em `supplier_view` |
 | `merc_eval` | SELECT em todos os schemas |
 
-O catálogo (lojas, produtos, fornecedores, preços, condições) é carregado pelo `merc_admin` junto com os dados iniciais. Ninguém além da trigger escreve em `stock_balances`.
+O cadastro (lojas, produtos, fornecedores, preços e condições) é carregado pelo `merc_admin` com `uv run python -m mercearia.infrastructure.seed`. Ninguém além da trigger escreve em `stock_balances`.
 
 ## 6. Consultas de referência
 
-Parâmetros no estilo do psycopg (`%(nome)s`), sempre passados separados do SQL.
+Parâmetros no estilo do psycopg (`%(nome)s`), sempre separados do SQL.
 
-**C1. Saldo que a loja conhecia no instante t** — álgebra: γ<sub>location_id, product_id; SUM(qty_delta)</sub>(σ<sub>recorded_at ≤ t</sub>(STOCK_MOVEMENTS))
+**C1. Saldo que a loja conhecia no instante t**
 
 ```sql
 SELECT location_id, product_id, SUM(qty_delta) AS on_hand_qty
@@ -362,7 +335,7 @@ WHERE recorded_at <= %(t)s
 GROUP BY location_id, product_id;
 ```
 
-**C2. Saldo de fato no instante t, pelo que se sabe agora** — troca o filtro por `occurred_at`:
+**C2. Saldo de fato no instante t, pelo que se sabe agora:** troca o filtro por `occurred_at`.
 
 ```sql
 SELECT location_id, product_id, SUM(qty_delta) AS on_hand_qty
@@ -371,7 +344,7 @@ WHERE occurred_at <= %(t)s
 GROUP BY location_id, product_id;
 ```
 
-**C3. Divergência de uma contagem**: separa o que o atraso de registro explica do que ninguém registrou.
+**C3. Divergência de uma contagem:** separa o que o atraso de registro explica do que ninguém registrou.
 
 ```sql
 SELECT c.id,
@@ -385,9 +358,9 @@ WHERE c.id = %(count_id)s
 GROUP BY c.id, c.counted_qty;
 ```
 
-`fact_at_count − known_at_count` é o efeito dos registros atrasados; `counted_qty − fact_at_count` é a diferença ainda sem explicação, a candidata a ajuste.
+`fact_at_count − known_at_count` é o efeito dos registros atrasados; `counted_qty − fact_at_count` é o que ninguém explicou, candidato a ajuste.
 
-**C4. Invariante do saldo** (deve devolver zero linhas):
+**C4. Invariante do saldo** (deve devolver zero linhas)
 
 ```sql
 SELECT b.location_id, b.product_id, b.on_hand_qty, SUM(m.qty_delta) AS ledger_qty
@@ -397,7 +370,7 @@ GROUP BY b.location_id, b.product_id, b.on_hand_qty
 HAVING b.on_hand_qty <> SUM(m.qty_delta);
 ```
 
-**C5. Faturamento e custo das vendas em um período**:
+**C5. Faturamento e custo das vendas em um período**
 
 ```sql
 SELECT sl.product_id,
@@ -410,7 +383,7 @@ WHERE s.occurred_at >= %(start)s AND s.occurred_at < %(end)s
 GROUP BY sl.product_id;
 ```
 
-**C6. Preço vigente de cada produto em uma loja**:
+**C6. Preço vigente de cada produto em uma loja**
 
 ```sql
 SELECT DISTINCT ON (product_id) product_id, unit_price, valid_from
@@ -419,10 +392,13 @@ WHERE store_id = %(store_id)s AND valid_from <= core.store_now()
 ORDER BY product_id, valid_from DESC;
 ```
 
-**Sobre UPDATE:** neste modelo, quase tudo é INSERT. No incremento 1, o único UPDATE feito pela aplicação é avançar o relógio:
+**Sobre UPDATE:** quase tudo é INSERT. O único UPDATE da aplicação nesta área é avançar o relógio, que nunca volta:
 
 ```sql
-UPDATE core.store_clock SET current_at = %(new_instant)s WHERE id = 1;
+UPDATE core.store_clock
+   SET current_at = %(at)s
+ WHERE id = 1 AND current_at < %(at)s
+RETURNING current_at;
 ```
 
 O saldo muda pela trigger. Os status de proposta e de pedido do incremento 3 também não usam UPDATE: são derivados dos fatos (DB12, em [30-purchasing.md](30-purchasing.md)).
