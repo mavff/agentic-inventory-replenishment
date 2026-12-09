@@ -1,6 +1,6 @@
 # Política, cotações e compras (incrementos 3, 4 e 6)
 
-> **Desenho-alvo, níveis lógico e físico.** Detalha as entidades de política e compras da [visão geral](00-overview.md), no schema `core`. O estado real está no [README](../../README.md).
+> **Desenho-alvo, níveis lógico e físico.** Detalha as entidades de política e compras da [visão geral](00-overview.md), no schema `core`. O estado real está no [README](../../README.md). ✅ marca o que já existe na migração 0005 (incremento 3, feature A).
 
 **Contextos do domínio.** As tabelas desta área pertencem a três contextos do [modelo de domínio](../domain-model.md). Elas ficam juntas neste arquivo porque se ligam por chaves estrangeiras e entram nos mesmos incrementos.
 
@@ -35,9 +35,9 @@ Mesma notação de [10-store-inventory.md](10-store-inventory.md#2-modelo-lógic
 
 | Relação | CK | Chaves estrangeiras |
 |---|---|---|
-| STORE_POLICIES(**id**, *store_id*, valid_from, review_period_days, review_weekday, service_level, max_coverage_days, weekly_budget_amount, margin_floor_rate, loss_limit_rate) | {id}, {store_id, valid_from} | store_id → STORES |
+| STORE_POLICIES(**id**, *store_id*, valid_from, review_period_days, review_weekday, service_level, max_coverage_days, weekly_budget_amount, margin_floor_rate, loss_limit_rate) ✅² | {id}, {store_id, valid_from} | store_id → STORES |
 | PRODUCT_POLICIES(**id**, *store_id*, *product_id*, valid_from, max_on_hand_qty, service_level_override, is_mandatory) | {id}, {store_id, product_id, valid_from} | store_id → STORES; product_id → PRODUCTS |
-| POLICY_RUNS(**id**, *store_id*, *product_id*, *supplier_id*, policy_version, computed_at, review_period_days, service_level, z_value, demand_window_days, available_days, mean_daily_demand, std_daily_demand, lead_time_days, lead_time_std_days, safety_stock, target_level, on_hand_qty, on_order_qty, committed_qty, inventory_position, net_need_qty, stockout_risk_on, lost_units_if_wait) | {id} | store_id → STORES; product_id → PRODUCTS; supplier_id → SUPPLIERS |
+| POLICY_RUNS(**id**, *store_id*, *product_id*, *supplier_id*, policy_version, computed_at, review_period_days, service_level, z_value, demand_window_days, available_days, mean_daily_demand, std_daily_demand, lead_time_days, lead_time_std_days, safety_stock, target_level, on_hand_qty, on_order_qty, committed_qty, inventory_position, net_need_qty, stockout_risk_on, lost_units_if_wait) ✅ | {id} | store_id → STORES; product_id → PRODUCTS; supplier_id → SUPPLIERS |
 | QUOTE_REQUESTS(**id**, *store_id*, *supplier_id*, external_ref, requested_by_kind, requested_at, reply_deadline_at) | {id}, {external_ref} | store_id → STORES; supplier_id → SUPPLIERS |
 | QUOTE_REQUEST_ITEMS(**id**, *quote_request_id*, line_no, *product_id*, needed_qty, needed_by_on) | {id}, {quote_request_id, line_no} | quote_request_id → QUOTE_REQUESTS; product_id → PRODUCTS |
 | SUPPLIER_MESSAGES(**id**, *supplier_id*, direction, *quote_request_id*, *purchase_order_id*, external_message_id, body, occurred_at, recorded_at) | {id}, {external_message_id} | supplier_id → SUPPLIERS; (quote_request_id, supplier_id) → QUOTE_REQUESTS(id, supplier_id); (purchase_order_id, supplier_id) → PURCHASE_ORDERS(id, supplier_id) |
@@ -58,6 +58,8 @@ Mesma notação de [10-store-inventory.md](10-store-inventory.md#2-modelo-lógic
 | DOCUMENT_CHUNKS(**id**, *document_id*, chunk_no, content) | {id}, {document_id, chunk_no} | document_id → SUPPLIER_DOCUMENTS |
 
 ¹ Chave candidata só entre os valores não nulos.
+
+² Já criada só com `review_period_days`, `review_weekday` e `service_level`. As outras colunas e PRODUCT_POLICIES entram com as regras que as usarem (orçamento, margem, cobertura, perdas e exceções por produto).
 
 ### 2.1 Dependências funcionais e formas normais
 
@@ -84,11 +86,11 @@ erDiagram
         timestamptz valid_from "único por loja"
         integer review_period_days "R, ex. 7"
         smallint review_weekday "1 a 7, segunda = 1"
-        numeric service_level "entre 0 e 1, ex. 0.95"
-        integer max_coverage_days "teto de cobertura"
-        numeric weekly_budget_amount "numeric 12,2"
-        numeric margin_floor_rate "ex. 0.18"
-        numeric loss_limit_rate "ex. 0.02"
+        numeric service_level "de 0,5 a 1, ex. 0.950"
+        integer max_coverage_days "futuro: teto de cobertura"
+        numeric weekly_budget_amount "futuro: numeric 12,2"
+        numeric margin_floor_rate "futuro: ex. 0.18"
+        numeric loss_limit_rate "futuro: ex. 0.02"
     }
     product_policies {
         bigint id PK
@@ -113,7 +115,7 @@ erDiagram
         integer available_days "dias com estoque usados na média"
         numeric mean_daily_demand
         numeric std_daily_demand
-        numeric lead_time_days
+        integer lead_time_days "dias corridos para o pedido de hoje"
         numeric lead_time_std_days
         numeric safety_stock
         integer target_level "S"
@@ -123,7 +125,7 @@ erDiagram
         integer inventory_position
         integer net_need_qty "maior ou igual a 0"
         date stockout_risk_on "nulo se não há risco no horizonte"
-        integer lost_units_if_wait "efeito de esperar a próxima revisão"
+        numeric lost_units_if_wait "esperado, 2 casas: efeito de esperar"
     }
     quote_requests {
         bigint id PK
@@ -207,7 +209,7 @@ erDiagram
     supplier_documents ||--|{ document_chunks : "document_id"
 ```
 
-`supplier_documents`, `document_chunks` e a coluna `offers.source_document_id` entram no incremento 6; a coluna de embeddings do RAG híbrido, no incremento 8.
+Já existem `store_policies` (sem as colunas marcadas como futuro) e `policy_runs`; `product_policies` ainda não. `supplier_documents`, `document_chunks` e a coluna `offers.source_document_id` entram no incremento 6; a coluna de embeddings do RAG híbrido, no incremento 8.
 
 ### 3.2 Propostas, aprovações, pedidos e recebimentos
 
@@ -351,9 +353,9 @@ No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.r
 
 | Tabela | Restrição | Garante |
 |---|---|---|
-| `store_policies` | `UNIQUE (store_id, valid_from)`; `review_period_days > 0`; `review_weekday BETWEEN 1 AND 7`; `service_level > 0 AND service_level < 1`; taxas entre 0 e 1; valores `>= 0` | R16 |
+| `store_policies` ✅ | `UNIQUE (store_id, valid_from)`; `review_period_days > 0`; `review_weekday BETWEEN 1 AND 7`; `service_level >= 0.5 AND service_level < 1` (abaixo de 50% o z fica negativo); taxas entre 0 e 1; valores `>= 0` | R16 |
 | `product_policies` | `UNIQUE (store_id, product_id, valid_from)`; `max_on_hand_qty > 0`; `service_level_override` nulo ou entre 0 e 1 | R16 |
-| `policy_runs` | `net_need_qty >= 0`; `inventory_position = on_hand_qty + on_order_qty - committed_qty`; `net_need_qty = GREATEST(0, target_level - inventory_position)` | coerência interna do instantâneo |
+| `policy_runs` ✅ | `inventory_position = on_hand_qty + on_order_qty - committed_qty`; `net_need_qty = GREATEST(0, target_level - inventory_position)`; `available_days BETWEEN 0 AND demand_window_days`; `lost_units_if_wait = 0 OR stockout_risk_on IS NOT NULL` | coerência interna do instantâneo |
 | `quote_requests` | `UNIQUE (external_ref)`; `UNIQUE (id, supplier_id)`; `reply_deadline_at > requested_at`; `requested_by_kind IN ('POLICY','AGENT','HUMAN')` | alvo da FK composta das mensagens |
 | `quote_request_items` | `UNIQUE (quote_request_id, line_no)`; `needed_qty > 0` | — |
 | `supplier_messages` | `UNIQUE (external_message_id)`; `direction IN ('OUTBOUND','INBOUND')`; `num_nonnulls(quote_request_id, purchase_order_id) <= 1` | deduplicação (R12); mensagem ligada a no máximo um assunto |
@@ -503,7 +505,7 @@ Além dos gerados por `PRIMARY KEY` e `UNIQUE`:
 
 | Índice | Serve a |
 |---|---|
-| `policy_runs (product_id, computed_at)` | última execução da política por produto |
+| `policy_runs (product_id, computed_at)` ✅ | última execução da política por produto |
 | `offers (quote_request_item_id)`; `offers (supplier_product_id, valid_until)` | ofertas de uma cotação; ofertas válidas |
 | `supplier_messages (quote_request_id)`; `supplier_messages (purchase_order_id)` | conversa de uma cotação ou pedido |
 | `proposal_items (offer_id)`; `proposal_items (policy_run_id)` | rastrear evidências |
@@ -517,7 +519,7 @@ Além dos gerados por `PRIMARY KEY` e `UNIQUE`:
 | Papel | Permissões |
 |---|---|
 | `merc_domain` | INSERT em todas as tabelas deste arquivo; UPDATE só em `decision`, `decided_by` e `decided_at` de `po_change_requests` |
-| `merc_replenishment_agent` | em `replenishment_view`: execuções da política, ofertas normalizadas (**sem** o texto das mensagens), status de cotações, linhas, totais e status de propostas, `po_line_status`, ocorrências |
+| `merc_replenishment_agent` | em `replenishment_view`: política vigente da loja e execuções da política (`current_store_policies` e `policy_runs` ✅), ofertas normalizadas (**sem** o texto das mensagens), status de cotações, linhas, totais e status de propostas, `po_line_status`, ocorrências |
 | `merc_supplier_agent` | em `supplier_view`: cotações e itens, mensagens **com** texto bruto, ofertas, documentos e trechos, `po_line_status` dos pedidos do fornecedor |
 
 Decisões humanas (`approval_decisions` e a decisão de `po_change_requests`) só entram pela interface de aprovação, ou pelo aprovador simulado na avaliação; nenhuma ferramenta de agente as cria.

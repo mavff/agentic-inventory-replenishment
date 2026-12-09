@@ -17,6 +17,8 @@ SaleLineId = NewType("SaleLineId", int)
 CountId = NewType("CountId", int)
 AdjustmentId = NewType("AdjustmentId", int)
 MovementId = NewType("MovementId", int)
+SupplierId = NewType("SupplierId", int)
+PolicyRunId = NewType("PolicyRunId", int)
 
 MONEY_PLACES = 2
 UNIT_COST_PLACES = 4

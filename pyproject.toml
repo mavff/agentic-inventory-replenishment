@@ -51,6 +51,8 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+# σ é a notação do desvio-padrão nas fórmulas da política (R,S).
+allowed-confusables = ["σ"]
 
 [tool.mypy]
 python_version = "3.12"

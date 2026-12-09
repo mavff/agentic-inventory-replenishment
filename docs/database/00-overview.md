@@ -14,7 +14,7 @@
 |---|---|---|
 | [10-store-inventory.md](10-store-inventory.md) | loja, catálogo, estoque e vendas | 1 ✅ |
 | [20-simulation.md](20-simulation.md) | simulação: a verdade do mundo | 2 ✅ |
-| [30-purchasing.md](30-purchasing.md) | política, cotações e compras | 3, 4 e 6 |
+| [30-purchasing.md](30-purchasing.md) | política, cotações e compras | 3 (em andamento), 4 e 6 |
 | [40-harness.md](40-harness.md) | casos, passos e rastreabilidade | 5 |
 | [50-evaluation.md](50-evaluation.md) | avaliação e laboratório | 7 |
 

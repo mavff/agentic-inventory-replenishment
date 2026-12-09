@@ -95,6 +95,14 @@ class LocationRow(_Row):
     kind: Literal["SALES_FLOOR", "BACKROOM"]
 
 
+class StorePolicyRow(_Row):
+    store_code: Text
+    valid_from: AwareDatetime
+    review_period_days: PositiveInt
+    review_weekday: Annotated[int, Field(ge=1, le=7)]  # segunda = 1
+    service_level: Annotated[Decimal, Field(ge=Decimal("0.5"), lt=1)]
+
+
 class CategoryRow(_Row):
     code: Text
     name: Text
@@ -148,6 +156,7 @@ class MasterData(BaseModel):
 
     stores: tuple[StoreRow, ...]
     locations: tuple[LocationRow, ...]
+    store_policies: tuple[StorePolicyRow, ...]
     categories: tuple[CategoryRow, ...]
     products: tuple[ProductRow, ...]
     product_prices: tuple[ProductPriceRow, ...]
@@ -165,6 +174,10 @@ class MasterData(BaseModel):
         problems = [
             *_repeated("stores", (s.code for s in self.stores)),
             *_repeated("locations", ((x.store_code, x.code) for x in self.locations)),
+            *_repeated(
+                "store_policies",
+                ((p.store_code, p.valid_from) for p in self.store_policies),
+            ),
             *_repeated("categories", (c.code for c in self.categories)),
             *_repeated("products", (p.sku for p in self.products)),
             *_repeated("barcode", (p.barcode for p in self.products if p.barcode)),
@@ -185,6 +198,11 @@ class MasterData(BaseModel):
             ),
             *_unknown(
                 "locations.store_code", (x.store_code for x in self.locations), stores
+            ),
+            *_unknown(
+                "store_policies.store_code",
+                (p.store_code for p in self.store_policies),
+                stores,
             ),
             *_unknown(
                 "products.category_code",
@@ -208,6 +226,9 @@ class MasterData(BaseModel):
                 suppliers,
             ),
             *_unknown("supplier_products.sku", (i.sku for i in items), skus),
+            *_uncovered(
+                "loja sem política", stores, (p.store_code for p in self.store_policies)
+            ),
             *_uncovered(
                 "produto sem preço", skus, (p.sku for p in self.product_prices)
             ),
