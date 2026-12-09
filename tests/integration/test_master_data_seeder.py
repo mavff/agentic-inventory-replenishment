@@ -38,6 +38,7 @@ def test_pilot_seed_can_run_twice(admin: Admin) -> None:
 
     assert sum(second.created.values()) == 0
     assert second.unchanged["products"] == 38
+    assert second.unchanged["store_policies"] == 1
     beta_items = admin.execute(
         "SELECT count(*) FROM core.supplier_products sp"
         " JOIN core.suppliers s ON s.id = sp.supplier_id WHERE s.code = 'FOR-BETA'"

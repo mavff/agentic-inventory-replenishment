@@ -98,3 +98,17 @@ def test_every_product_needs_a_supplier() -> None:
     rows["supplier_products"] = []
 
     rejected(rows, "produto sem fornecedor: SIM-T")
+
+
+def test_every_store_needs_a_policy() -> None:
+    rows = master_data_rows()
+    rows["store_policies"] = []
+
+    rejected(rows, "loja sem política: LJ-T")
+
+
+def test_service_level_below_half_is_rejected() -> None:
+    rows = master_data_rows()
+    rows["store_policies"][0]["service_level"] = "0.40"
+
+    rejected(rows, "service_level")

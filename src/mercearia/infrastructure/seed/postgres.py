@@ -58,6 +58,11 @@ STORES = _Table("stores", ("code",), ("code", "name", "timezone"))
 LOCATIONS = _Table(
     "locations", ("store_id", "code"), ("store_id", "code", "name", "kind")
 )
+STORE_POLICIES = _Table(
+    "store_policies",
+    ("store_id", "valid_from"),
+    ("store_id", "valid_from", "review_period_days", "review_weekday", "service_level"),
+)
 CATEGORIES = _Table("categories", ("code",), ("code", "name"))
 PRODUCTS = _Table(
     "products",
@@ -91,6 +96,7 @@ SUPPLIER_PRODUCTS = _Table(
 LOAD_ORDER = (
     STORES,
     LOCATIONS,
+    STORE_POLICIES,
     CATEGORIES,
     PRODUCTS,
     PRODUCT_PRICES,
@@ -135,6 +141,9 @@ class PostgresMasterDataSeeder:
         for location in data.locations:
             row = location.model_dump(exclude={"store_code"})
             self._ensure(LOCATIONS, row | {"store_id": stores[location.store_code]})
+        for policy in data.store_policies:
+            row = policy.model_dump(exclude={"store_code"})
+            self._ensure(STORE_POLICIES, row | {"store_id": stores[policy.store_code]})
         categories = {
             c.code: self._ensure(CATEGORIES, c.model_dump()) for c in data.categories
         }

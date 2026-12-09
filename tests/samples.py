@@ -25,6 +25,15 @@ def master_data_rows(tag: str = "T") -> Rows:
                 "kind": "SALES_FLOOR",
             }
         ],
+        "store_policies": [
+            {
+                "store_code": store,
+                "valid_from": T0,
+                "review_period_days": "7",
+                "review_weekday": "1",
+                "service_level": "0.95",
+            }
+        ],
         "categories": [{"code": category, "name": "Teste"}],
         "products": [
             {
