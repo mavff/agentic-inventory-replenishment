@@ -143,9 +143,9 @@ stateDiagram-v2
 | Banco | PostgreSQL 18 + pgvector em Docker Compose | transações, papéis, views e busca no mesmo banco | 0 ✅ |
 | Acesso ao banco | psycopg 3 com SQL explícito, Alembic | controle das consultas; migrações versionadas | 1 ✅ |
 | Validação | Pydantic v2, pydantic-settings | validação nas bordas; JSON Schema das tools | 1 ✅ · 5 |
-| Simulação | NumPy, YAML | sorteios reproduzíveis por fonte; cenários em arquivo | 2 (em andamento) |
+| Simulação | NumPy, YAML | sorteios reproduzíveis por fonte; cenários em arquivo | 2 ✅ |
 | Política | `statistics.NormalDist` | quantil do nível de serviço sem dependência extra | 3 |
-| CLI | Typer + Rich | rodar simulação e avaliação | 2 |
+| CLI | Typer + Rich | rodar simulação e avaliação | 2 ✅ · 7 |
 | Web | FastAPI + Jinja2 + HTMX | aprovação sem build de JavaScript | 4 |
 | LLM | OpenRouter: Ministral 3 3B; Qwen3.5-4B ou 9B | trocar de modelo por configuração | 5 |
 | Cliente LLM | SDK `openai` ou `httpx` | uma porta `LLMClient`, vários provedores | 5 |
