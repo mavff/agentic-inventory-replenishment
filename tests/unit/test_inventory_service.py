@@ -1,5 +1,6 @@
 """Testes do serviço de estoque com uma transação falsa (sem banco)."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from types import TracebackType
@@ -78,3 +79,25 @@ def test_reads_never_commit() -> None:
     assert service.balance(LocationId(1), ProductId(1)) is None
     assert not transaction.committed
     assert transaction.closed
+
+
+def test_record_sales_writes_all_in_one_transaction() -> None:
+    service, transaction = make_service()
+    recorded = SaleRecorded(SaleId(1), (MovementId(1),), replayed=False)
+    transaction.inventory.record_sale.return_value = recorded
+    other = replace(SALE, external_ref="SALE-0002")
+
+    assert service.record_sales([SALE, other]) == [recorded, recorded]
+    assert transaction.inventory.record_sale.call_count == 2
+    assert transaction.committed and transaction.closed
+
+
+def test_record_sales_keeps_nothing_when_one_sale_fails() -> None:
+    service, transaction = make_service()
+    recorded = SaleRecorded(SaleId(1), (MovementId(1),), replayed=False)
+    transaction.inventory.record_sale.side_effect = [recorded, RuntimeError("recusada")]
+
+    with pytest.raises(RuntimeError, match="recusada"):
+        service.record_sales([SALE, replace(SALE, external_ref="SALE-0002")])
+
+    assert not transaction.committed
