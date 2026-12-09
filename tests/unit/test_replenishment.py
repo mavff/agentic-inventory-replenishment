@@ -5,7 +5,8 @@ serviço de 95%, procura média de 4 un/dia com desvio de 1,8. Na prateleira há
 18 un e o PO-0007 traz 12 un em D9.
 """
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -13,17 +14,22 @@ from mercearia.replenishment.forecast import (
     DaySales,
     DemandEstimate,
     InsufficientHistory,
+    StockChange,
+    daily_history,
     estimate_demand,
 )
 from mercearia.replenishment.packs import PackRule, round_to_packs
 from mercearia.replenishment.policy import (
     InventoryPosition,
     LeadTime,
+    LeadTimeBasis,
     PolicyParameters,
     net_need,
     target_level,
 )
 from mercearia.replenishment.projection import Arrival, project
+from mercearia.replenishment.review import review_product
+from mercearia.shared.types import ProductId, StoreId, SupplierId
 
 D1 = date(2026, 1, 5)  # uma segunda-feira
 D8 = D1 + timedelta(days=7)
@@ -137,3 +143,86 @@ def test_service_level_outside_the_range_is_refused(level: float) -> None:
 def test_arrival_before_the_projection_start_is_refused() -> None:
     with pytest.raises(ValueError, match="já está no saldo"):
         project(18, [Arrival(day(7), 6)], 4.0, D8, days=9)
+
+
+SAO_PAULO = ZoneInfo("America/Sao_Paulo")
+
+
+def at(n: int, hour: int) -> datetime:
+    """Instante local do dia Dn, na hora dada."""
+    return datetime.combine(day(n), datetime.min.time(), SAO_PAULO).replace(hour=hour)
+
+
+def sale(n: int, hour: int, qty: int) -> StockChange:
+    return StockChange(at(n, hour), -qty, is_sale=True)
+
+
+def test_day_is_available_only_if_stock_never_hits_zero() -> None:
+    changes = [
+        sale(1, 10, 3),
+        sale(2, 10, 2),
+        sale(2, 18, 1),  # saldo chega a zero: o dia 2 teve procura sem produto
+        StockChange(at(3, 9), 10, is_sale=False),  # chega mercadoria no dia 3
+        sale(3, 15, 4),
+    ]
+
+    history = daily_history(6, changes, day(1), days=4, zone=SAO_PAULO)
+
+    assert [(d.sold_qty, d.available) for d in history] == [
+        (3, True),
+        (3, False),
+        (4, False),  # abriu sem produto, mesmo com a entrega às 9h
+        (0, True),
+    ]
+
+
+def test_local_day_decides_where_a_late_sale_falls() -> None:
+    late = StockChange(datetime(2026, 1, 6, 2, 30, tzinfo=UTC), -1, is_sale=True)
+
+    history = daily_history(5, [late], day(1), days=2, zone=SAO_PAULO)
+
+    # 02:30 UTC de 6/1 ainda é 23:30 de 5/1 em São Paulo.
+    assert [d.sold_qty for d in history] == [1, 0]
+
+
+def test_change_outside_the_window_is_refused() -> None:
+    with pytest.raises(ValueError, match="fora da janela"):
+        daily_history(5, [sale(9, 10, 1)], day(1), days=7, zone=SAO_PAULO)
+
+
+@pytest.mark.parametrize(
+    ("ordered_on", "basis", "calendar_days"),
+    [
+        (day(1), LeadTimeBasis.CALENDAR, 3),  # segunda, 3 dias corridos
+        (day(1), LeadTimeBasis.BUSINESS, 3),  # segunda + 3 úteis = quinta
+        (day(5), LeadTimeBasis.BUSINESS, 5),  # sexta + 3 úteis = quarta
+        (day(6), LeadTimeBasis.BUSINESS, 4),  # sábado + 3 úteis = quarta
+    ],
+)
+def test_business_days_become_calendar_days(
+    ordered_on: date, basis: LeadTimeBasis, calendar_days: int
+) -> None:
+    assert LeadTime.from_terms(3, basis, ordered_on).days == calendar_days
+
+
+def test_review_of_the_plan_example_waits_into_a_stockout() -> None:
+    history = [DaySales(day(n), 2 if n % 2 else 6, True) for n in range(1, 29)]
+
+    run = review_product(
+        store_id=StoreId(1),
+        product_id=ProductId(7),
+        supplier_id=SupplierId(3),
+        computed_at=at(8, 8),
+        today=D8,
+        parameters=WEEKLY_95,
+        lead_time=ALFA,
+        history=history,
+        on_hand_qty=18,
+        arrivals=[PO_0007],
+    )
+
+    assert run.demand.mean_daily == 4
+    assert run.position.total_qty == 30
+    assert run.net_need_qty == run.target.target_qty - 30
+    assert run.stockout_risk_on == day(15)
+    assert run.lost_units_if_wait == 6

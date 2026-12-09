@@ -13,8 +13,11 @@ O nível de serviço é a chance de não faltar num ciclo: com 95%, z ≈ 1,645.
 """
 
 from dataclasses import dataclass
+from datetime import date, timedelta
+from enum import StrEnum
 from math import ceil, sqrt
 from statistics import NormalDist
+from typing import Self
 
 from mercearia.replenishment.forecast import DemandEstimate
 
@@ -41,6 +44,13 @@ class PolicyParameters:
         return NormalDist().inv_cdf(self.service_level)
 
 
+class LeadTimeBasis(StrEnum):
+    """Como o fornecedor conta o prazo (espelha o CHECK de core.supplier_terms)."""
+
+    CALENDAR = "CALENDAR"  # dias corridos
+    BUSINESS = "BUSINESS"  # dias úteis: segunda a sexta, sem feriados no piloto
+
+
 @dataclass(frozen=True, slots=True)
 class LeadTime:
     """Prazo do fornecedor em dias corridos e quanto ele costuma variar."""
@@ -51,6 +61,24 @@ class LeadTime:
     def __post_init__(self) -> None:
         if self.days < 0 or self.std_days < 0:
             raise ValueError("prazo de entrega negativo")
+
+    @classmethod
+    def from_terms(cls, days: int, basis: LeadTimeBasis, ordered_on: date) -> Self:
+        """Prazo em dias corridos para um pedido feito em `ordered_on`.
+
+        "3 dias úteis" pedidos numa segunda chegam na quinta (3 dias corridos);
+        pedidos numa sexta chegam na quarta seguinte (5 dias corridos).
+        """
+        if days < 0:
+            raise ValueError("prazo de entrega negativo")
+        if basis is LeadTimeBasis.CALENDAR:
+            return cls(days)
+        arrival, remaining = ordered_on, days
+        while remaining:
+            arrival += timedelta(days=1)
+            if arrival.weekday() < 5:  # segunda = 0 ... sexta = 4
+                remaining -= 1
+        return cls((arrival - ordered_on).days)
 
 
 @dataclass(frozen=True, slots=True)
