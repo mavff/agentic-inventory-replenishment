@@ -164,6 +164,76 @@ classDiagram
 - `RandomStreams` separa os sorteios por fonte, produto e dia: mudar a política não muda a procura, e a comparação entre variantes fica justa.
 - `SimulationEngine` faz os dias passarem e chama o Estoque pela porta `StoreRegister`. O `SimulationReport` traz o hash dos eventos: mesma semente, mesmo hash.
 
+### 2.3 Reposição
+
+```mermaid
+classDiagram
+  direction LR
+  class ReplenishmentReview {
+    <<service>>
+    run(store_code)
+  }
+  class ReplenishmentRepository {
+    <<repository>>
+    stock_history()
+    record_runs()
+  }
+  class DaySales {
+    <<value object>>
+    sold_qty
+    available
+  }
+  class DemandEstimate {
+    <<value object>>
+    mean_daily
+    std_daily
+  }
+  class PolicyParameters {
+    <<value object>>
+    review_period_days
+    service_level
+  }
+  class LeadTime {
+    <<value object>>
+    days
+    from_terms()
+  }
+  class TargetLevel {
+    <<value object>>
+    safety_stock
+    target_qty
+  }
+  class InventoryPosition {
+    <<value object>>
+    on_hand_qty
+    on_order_qty
+  }
+  class PolicyRun {
+    <<value object>>
+    net_need_qty
+    stockout_risk_on
+    lost_units_if_wait
+  }
+  class RoundedOrder {
+    <<value object>>
+    packs
+    explain()
+  }
+  ReplenishmentReview --> ReplenishmentRepository
+  ReplenishmentRepository --> "*" PolicyRun : grava
+  DemandEstimate ..> "2..*" DaySales : média dos disponíveis
+  PolicyRun --> "1" DemandEstimate
+  PolicyRun --> "1" PolicyParameters
+  PolicyRun --> "1" LeadTime
+  PolicyRun --> "1" TargetLevel
+  PolicyRun --> "1" InventoryPosition
+```
+
+- Tudo é conta pura sobre valores imutáveis: o mesmo histórico dá o mesmo S, e os testes refazem o exemplo do plano (S = 45, pedido de 18 un).
+- `DaySales.available` separa procura baixa de produto em falta: dias com falta não entram na média (procura censurada).
+- `PolicyRun` é a evidência mostrada ao aprovador: entradas e saídas do cálculo. O banco confere a posição e a necessidade ao gravar.
+- `RoundedOrder` (caixas inteiras, com o excesso explicado) já existe e entra na proposta de compra da feature B.
+
 ## 3. Funcionamento dos agentes (incrementos 5 e 6)
 
 ![Funcionamento dos agentes](diagrams/funcionamento-agentes.svg)
@@ -177,7 +247,7 @@ classDiagram
 | Módulo | Para quê | Incremento |
 |---|---|---|
 | Catálogo | loja, produtos e preços como classes (hoje: tabelas e a carga do piloto) | 3 |
-| Reposição | política (R,S) e casos de abastecimento | 3, 5 |
+| Reposição | casos de abastecimento (a política (R,S) já existe, seção 2.3) | 5 |
 | Fornecimento | fornecedores, cotações e ofertas | 3, 6 |
 | Compras | propostas, aprovações, pedidos e recebimentos | 3, 4 |
 | Decisão | harness, agentes, guardrails e tools | 5, 6 |
