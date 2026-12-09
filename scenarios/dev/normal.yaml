@@ -1,0 +1,65 @@
+# Cenário "normal": uma semana comum da mercearia piloto, sem surpresas.
+# Procura média em unidades por dia; estoque inicial de cerca de 8 dias
+# (500 unidades no total). Os nomes e preços vêm do cadastro (data/seed/pilot).
+code: normal
+store_code: LJ-001
+location_code: VENDA
+timezone: America/Sao_Paulo
+starts_on: 2026-01-05          # uma segunda-feira
+horizon_days: 28
+opens_at: "07:00"              # entre aspas: sem elas o YAML lê 7:00 como número
+closes_at: "23:00"
+# segunda, terça, quarta, quinta, sexta, sábado, domingo
+weekday_factors: [1.0, 1.0, 1.0, 1.0, 1.1, 1.4, 1.3]
+sync_delay_minutes: [1, 10]    # a venda chega ao registro de 1 a 10 minutos depois
+opening_cost_ratio: 0.65       # custo do estoque inicial = 65% do preço de venda
+
+products:
+  # Bebidas
+  - {sku: SIM-COCA-350,          mean_daily: 6.0, opening_qty: 50}
+  - {sku: SIM-COCA-2000,         mean_daily: 2.0, opening_qty: 16}
+  - {sku: SIM-GUARANA-350,       mean_daily: 3.0, opening_qty: 24}
+  - {sku: SIM-AGUA-1500,         mean_daily: 3.0, opening_qty: 26}
+  - {sku: SIM-CRYSTAL-500,       mean_daily: 4.0, opening_qty: 32}
+  - {sku: SIM-DELVALLE-UVA-1000, mean_daily: 1.0, opening_qty: 8}
+  - {sku: SIM-HEINEKEN-330,      mean_daily: 3.0, opening_qty: 26}
+  - {sku: SIM-BRAHMA-350,        mean_daily: 4.0, opening_qty: 32}
+  # Salgadinhos
+  - {sku: SIM-DORITOS-84,        mean_daily: 1.5, opening_qty: 12}
+  - {sku: SIM-RUFFLES-68,        mean_daily: 1.5, opening_qty: 12}
+  - {sku: SIM-PIPOCA-100,        mean_daily: 1.0, opening_qty: 8}
+  # Doces
+  - {sku: SIM-BIS-ORIG,          mean_daily: 2.0, opening_qty: 15}
+  - {sku: SIM-KITKAT-41,         mean_daily: 2.5, opening_qty: 20}
+  - {sku: SIM-TRIDENT-8,         mean_daily: 2.0, opening_qty: 15}
+  # Biscoitos
+  - {sku: SIM-OREO-90,           mean_daily: 1.5, opening_qty: 12}
+  - {sku: SIM-TRAKINAS-126,      mean_daily: 1.5, opening_qty: 12}
+  - {sku: SIM-CLUBSOCIAL-141,    mean_daily: 1.0, opening_qty: 8}
+  # Laticínios e frios
+  - {sku: SIM-LEITE-1000,        mean_daily: 3.0, opening_qty: 24}
+  - {sku: SIM-IOGURTE-170,       mean_daily: 1.5, opening_qty: 10}
+  - {sku: SIM-REQUEIJAO-200,     mean_daily: 0.8, opening_qty: 6}
+  - {sku: SIM-MUCARELA-150,      mean_daily: 0.8, opening_qty: 6}
+  - {sku: SIM-PRESUNTO-200,      mean_daily: 0.8, opening_qty: 6}
+  - {sku: SIM-MANTEIGA-200,      mean_daily: 0.5, opening_qty: 4}
+  # Padaria
+  - {sku: SIM-PAOFORMA-480,      mean_daily: 1.5, opening_qty: 10}
+  - {sku: SIM-BISNAGUINHA-300,   mean_daily: 1.0, opening_qty: 8}
+  # Mercearia
+  - {sku: SIM-ARROZ-1000,        mean_daily: 0.8, opening_qty: 8}
+  - {sku: SIM-FEIJAO-1000,       mean_daily: 0.8, opening_qty: 8}
+  - {sku: SIM-ESPAGUETE-500,     mean_daily: 0.8, opening_qty: 8}
+  - {sku: SIM-MOLHO-300,         mean_daily: 1.0, opening_qty: 10}
+  - {sku: SIM-CAFE-500,          mean_daily: 0.5, opening_qty: 5}
+  - {sku: SIM-MIOJO-80,          mean_daily: 2.0, opening_qty: 20}
+  # Congelados
+  - {sku: SIM-PIZZA-460,         mean_daily: 0.7, opening_qty: 6}
+  - {sku: SIM-PAOQUEIJO-400,     mean_daily: 0.5, opening_qty: 5}
+  # Higiene
+  - {sku: SIM-PAPEL-4,           mean_daily: 0.7, opening_qty: 6}
+  - {sku: SIM-CREMEDENTAL-90,    mean_daily: 0.5, opening_qty: 5}
+  - {sku: SIM-SABONETE-90,       mean_daily: 0.6, opening_qty: 6}
+  # Limpeza
+  - {sku: SIM-DETERGENTE-500,    mean_daily: 0.6, opening_qty: 6}
+  - {sku: SIM-SANITARIA-1000,    mean_daily: 0.5, opening_qty: 5}
