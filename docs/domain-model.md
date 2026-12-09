@@ -144,11 +144,25 @@ classDiagram
   World ..> Customer : atende
   DemandOutcome --> "1" Customer
   WorldRecorder --> "*" DemandOutcome : grava
+  class SimulationEngine {
+    <<service>>
+    run(scenario, seed)
+  }
+  class SimulationReport {
+    <<value object>>
+    events_hash
+    lost_revenue
+  }
+  SimulationEngine --> PoissonDemand
+  SimulationEngine --> World
+  SimulationEngine --> WorldRecorder
+  SimulationEngine ..> "1" SimulationReport : gera
 ```
 
 - `World` é a única entidade: guarda o estoque físico real, que só o simulador conhece (S1) e nunca fica negativo (S2).
 - Cenário, cliente e resultado são valores: o mesmo cenário com a mesma semente reproduz a mesma execução.
 - `RandomStreams` separa os sorteios por fonte, produto e dia: mudar a política não muda a procura, e a comparação entre variantes fica justa.
+- `SimulationEngine` faz os dias passarem e chama o Estoque pela porta `StoreRegister`. O `SimulationReport` traz o hash dos eventos: mesma semente, mesmo hash.
 
 ## 3. Funcionamento dos agentes (incrementos 5 e 6)
 
@@ -174,10 +188,10 @@ classDiagram
 1. `PoissonDemand.customers(dia)` gera um `Customer`: uma lata de Coca-Cola às 10h05.
 2. `World.serve` entrega a lata, e o estoque físico cai na hora.
 3. `WorldRecorder.record_demand` grava a procura e a saída física no schema `sim`.
-4. Minutos depois, `InventoryService.record_sale` grava `Sale`, `SaleLine` e o `StockMovement` de venda; a trigger atualiza o `StockBalance`.
+4. Minutos depois, `InventoryService.record_sales` grava, com as outras vendas do dia, `Sale`, `SaleLine` e o `StockMovement` de venda; a trigger atualiza o `StockBalance`.
 5. `WorldRecorder.link_sales` liga a procura ao cupom: o avaliador compara a verdade com o registro.
 
-Quem executa esses passos é o motor da simulação (incremento 2, bloco 4).
+Quem executa esses passos é o `SimulationEngine`, pelo comando `uv run mercearia sim run`.
 
 ## 6. Decisões de modelagem
 

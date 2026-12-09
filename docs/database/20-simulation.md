@@ -8,12 +8,14 @@
 |---|---|---|
 | S1 | A verdade do mundo (procura real, estoque físico, avarias ocultas) nunca é visível para a loja nem para os agentes. | permissões ✅ |
 | S2 | O estoque físico nunca é negativo: a procura é atendida até o que existe, e o resto é venda perdida. | `CHECK` ✅ |
-| S3 | Toda procura atendida vira uma venda registrada, possivelmente com atraso. | motor da simulação (bloco 4) |
+| S3 | Toda procura atendida vira uma venda registrada, possivelmente com atraso. | motor da simulação ✅ |
 | S4 | Uma avaria oculta só aparece para a loja quando é registrada como ajuste. | futura `hidden_damages` |
 | S5 | Uma contagem revela o estoque físico do instante (sem erro de contagem no piloto). | futura `count_plans` |
 | S6 | Cada execução usa um banco próprio e guarda cenário, semente e variante. | `run.id = 1` ✅ |
 | S7 | Cada cliente procura um único produto, então uma procura gera no máximo um cupom. | `demand_events` ✅ |
 | S8 | Só o motor da simulação escreve em `sim`. | permissões ✅ |
+
+Cada `uv run mercearia sim run` recria o banco `mercearia_sim_<cenário>_<semente>`; as consultas da seção 5 rodam nele.
 
 ## 2. Ciclo de uma procura
 

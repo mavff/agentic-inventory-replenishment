@@ -6,7 +6,7 @@ simulador, a CLI, a interface web, as ferramentas dos agentes) não precisa
 saber nada de transações.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from typing import Protocol
 
@@ -56,6 +56,12 @@ class InventoryService:
 
     def record_sale(self, command: RecordSale) -> SaleRecorded:
         return self._write(lambda inventory: inventory.record_sale(command))
+
+    def record_sales(self, commands: Sequence[RecordSale]) -> list[SaleRecorded]:
+        """Grava vários cupons numa transação só: ou entram todos, ou nenhum."""
+        return self._write(
+            lambda inventory: [inventory.record_sale(command) for command in commands]
+        )
 
     def record_count(self, command: RecordCount) -> CountRecorded:
         return self._write(lambda inventory: inventory.record_count(command))

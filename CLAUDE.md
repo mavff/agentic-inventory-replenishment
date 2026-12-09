@@ -5,7 +5,7 @@ Leia este arquivo antes de alterar o repositório. Responda ao proprietário em 
 ## Objetivo e estado real
 
 - Simulador de mercearia autônoma: agentes pequenos (SLM de ~3–4B) consultam um PostgreSQL real, escolhem ações autorizadas e apresentam propostas de compra verificáveis, aprovadas por um humano. O foco de aprendizado é o harness próprio (contexto, ferramentas, guardas e avaliação) com baixo consumo de tokens.
-- Estado atual: **incremento 2 (simulador) em andamento**, blocos 1 a 3 de 5 prontos: migração 0004 (schema `sim`: execução, procura e estoque físico), domínio da simulação (`simulation`: cenário, sorteios por fonte, procura Poisson e mundo) e seus adaptadores PostgreSQL (cadastro, registro do mundo e relógio). Faltam o motor e o cenário `normal` com a CLI. Do incremento 1, concluído, existem as migrações Alembic 0001–0003 (schemas, relógio da loja, catálogo, vendas, contagens, ajustes, ledger com saldo mantido por trigger, papéis do banco e views por agente), o contexto Estoque em Python (`inventory`: comandos, porta e serviço) com o adaptador PostgreSQL (`UnitOfWork` e repositório idempotente), a carga idempotente do cadastro do piloto (38 produtos e 6 fornecedores, em `data/seed/pilot`), e testes unitários, de integração, de propriedade (Hypothesis) e de contrato entre o código e o banco. Não há política, cotações, agentes nem interface. Não descreva funcionalidades planejadas como prontas. Atualize esta seção ao fim de cada incremento.
+- Estado atual: **incrementos 1 e 2 concluídos**. O incremento 2 (simulador) trouxe a migração 0004 (schema `sim`: execução, procura e estoque físico), o domínio da simulação (`simulation`: cenário, sorteios por fonte, procura Poisson, mundo e o motor com relatório reproduzível), os adaptadores PostgreSQL (cadastro, registro do mundo e relógio), o cenário `normal` em `scenarios/dev` e a CLI `mercearia sim run`, que roda cada execução num banco próprio. Do incremento 1 existem as migrações Alembic 0001–0003 (schemas, relógio da loja, catálogo, vendas, contagens, ajustes, ledger com saldo mantido por trigger, papéis do banco e views por agente), o contexto Estoque em Python (`inventory`: comandos, porta e serviço) com o adaptador PostgreSQL (`UnitOfWork` e repositório idempotente), a carga idempotente do cadastro do piloto (38 produtos e 6 fornecedores, em `data/seed/pilot`), e testes unitários, de integração, de propriedade (Hypothesis) e de contrato entre o código e o banco. Não há política, cotações, agentes nem interface web. Não descreva funcionalidades planejadas como prontas. Atualize esta seção ao fim de cada incremento.
 
 ## Como trabalhar com o proprietário
 
@@ -34,6 +34,7 @@ docker compose up -d --wait   # PostgreSQL 18 + pgvector em 127.0.0.1:5433
 uv sync                       # ambiente Python 3.12 a partir do uv.lock
 uv run alembic upgrade head   # migra o banco de laboratório (mercearia)
 uv run python -m mercearia.infrastructure.seed  # carrega o cadastro do piloto
+uv run mercearia sim run --scenario normal --seed 42  # simulação num banco próprio (mercearia_sim_*)
 uv run pytest                 # o marcador `integration` exige o banco no ar
 uv run ruff check && uv run ruff format --check
 uv run mypy                   # modo estrito em src/ e tests/

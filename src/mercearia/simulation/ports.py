@@ -12,6 +12,8 @@ from datetime import datetime
 from decimal import Decimal
 from typing import NewType, Protocol
 
+from mercearia.inventory.domain import OpenStock, RecordSale
+from mercearia.inventory.ports import MovementRecorded, SaleRecorded
 from mercearia.shared.types import LocationId, ProductId, SaleId
 from mercearia.simulation.demand import Customer
 
@@ -103,3 +105,11 @@ class StoreClock(Protocol):
     """O agora da loja: só anda para frente."""
 
     def advance_to(self, instant: datetime) -> datetime: ...
+
+
+class StoreRegister(Protocol):
+    """O registro da loja; o InventoryService cumpre este contrato."""
+
+    def open_stock(self, command: OpenStock) -> MovementRecorded: ...
+
+    def record_sales(self, commands: Sequence[RecordSale]) -> list[SaleRecorded]: ...
