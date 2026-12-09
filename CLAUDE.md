@@ -10,9 +10,9 @@ Leia este arquivo antes de alterar o repositório. Responda ao proprietário em 
 ## Como trabalhar com o proprietário
 
 - **Arquivo por arquivo:** mostre o conteúdo completo de um arquivo no chat e escreva só depois de um "ok" explícito. Explique a fundo apenas os assuntos complexos (ledger bitemporal, política (R,S), guardas, avaliação); em interface e boilerplate, seja breve.
-- Comandos que alteram o sistema (instalações, containers, migrações, commits) também precisam de "ok".
+- Comandos que alteram o sistema (instalações, containers, migrações, commits, push) também precisam de "ok".
 - **Commits pequenos e incrementais:** cada bloco concluído (um documento aprovado, uma migração com seus testes, um módulo implementado e verificado) vira um commit próprio, com mensagem `tipo(escopo): descrição` em português (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`). Não misture blocos diferentes no mesmo commit; proponha o commit ao fim de cada bloco.
-- **Uma branch por feature, com PR no fim:** cada feature nova (por exemplo, o motor da simulação) é feita numa branch própria criada a partir de `main` (`feat/<nome>`, `fix/<nome>`), com os commits pequenos dentro dela. Ao terminar, abra um pull request com o resumo, as verificações rodadas e o que ficou de fora; o merge em `main` só acontece com o ok do proprietário. Ajustes só de documentação podem ir direto para `main`.
+- **Uma branch por feature, com PR no fim:** cada feature nova (por exemplo, o motor da simulação) é feita numa branch própria criada a partir de `main` (`feat/<nome>`, `fix/<nome>`), com os commits pequenos dentro dela. Ao terminar, peça o ok do proprietário para o push da branch; só depois dele abra um pull request com o resumo, as verificações rodadas e o que ficou de fora. O merge em `main` também só acontece com o ok do proprietário. Ajustes só de documentação podem ir direto para `main`, com o push também aprovado antes.
 - Depois de escrever, rode as verificações e mostre o resultado real, inclusive as falhas.
 - Aplique SOLID e design patterns quando melhorarem a legibilidade e a manutenção; não crie abstrações sem uso.
 
