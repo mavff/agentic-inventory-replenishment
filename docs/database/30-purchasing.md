@@ -402,6 +402,8 @@ No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.r
 | `quote_request_status` | `OPEN`, `ANSWERED` ou `EXPIRED` | mensagem `INBOUND` ligada; prazo × agora |
 | `occurrences` | avaria no recebimento e atraso de entrega | `damaged_qty > 0`; `expected_on` < hoje com pendente > 0 |
 
+Cobranças ao fornecedor não são uma tabela própria: são mensagens `OUTBOUND` ligadas ao pedido.
+
 Status da versão, pela primeira regra verdadeira:
 
 | Ordem | Status | Condição |
@@ -574,10 +576,3 @@ RETURNING id;
 ```
 
 Se nada voltar, o pedido já existia: a aplicação o lê e registra uma tentativa `ALREADY_EXECUTED`. Duas execuções simultâneas também se resolvem aqui: o `UNIQUE` faz a segunda esperar a primeira e não inserir nada.
-
-## 5. Ajustes em relação aos arquivos anteriores
-
-1. Status de cotação, proposta e pedido são derivados (DB12). A última frase de [10-store-inventory.md](10-store-inventory.md#6-consultas-de-referência), que prevê UPDATE de status, deixa de valer.
-2. `OCCURRENCE` continua sendo um conceito, mas é implementada como relação derivada (view `occurrences`); cobranças ao fornecedor são mensagens `OUTBOUND` ligadas ao pedido.
-3. Entram duas entidades que a visão geral ainda não mostra: `PROPOSAL_ITEM_ALTERNATIVE` (alternativas comparadas, exigidas na justificativa) e `EXECUTION_ATTEMPT` (tentativas de execução).
-4. `core.outbox` e `COUNT_REQUEST` serão documentados no arquivo do harness, onde são usados.
