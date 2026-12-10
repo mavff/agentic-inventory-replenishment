@@ -24,6 +24,9 @@ QuoteRequestId = NewType("QuoteRequestId", int)
 QuoteRequestItemId = NewType("QuoteRequestItemId", int)
 SupplierMessageId = NewType("SupplierMessageId", int)
 OfferId = NewType("OfferId", int)
+ProposalId = NewType("ProposalId", int)
+ProposalVersionId = NewType("ProposalVersionId", int)
+ApprovalDecisionId = NewType("ApprovalDecisionId", int)
 
 MONEY_PLACES = 2
 UNIT_COST_PLACES = 4

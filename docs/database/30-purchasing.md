@@ -1,6 +1,6 @@
 # Política, cotações e compras (incrementos 3, 4 e 6)
 
-> **Desenho-alvo, níveis lógico e físico.** Detalha as entidades de política e compras da [visão geral](00-overview.md), no schema `core`. O estado real está no [README](../../README.md). ✅ marca o que já existe nas migrações 0005 (política) e 0006 (cotações e ofertas).
+> **Desenho-alvo, níveis lógico e físico.** Detalha as entidades de política e compras da [visão geral](00-overview.md), no schema `core`. O estado real está no [README](../../README.md). ✅ marca o que já existe nas migrações 0005 (política), 0006 (cotações e ofertas) e 0007 (propostas e aprovações).
 
 **Contextos do domínio.** As tabelas desta área pertencem a três contextos do [modelo de domínio](../domain-model.md). Elas ficam juntas neste arquivo porque se ligam por chaves estrangeiras e entram nos mesmos incrementos.
 
@@ -16,12 +16,12 @@
 |---|---|---|---|
 | P1 | Ofertas são imutáveis; negociação ou esclarecimento gera uma nova oferta que substitui a anterior. | requisitos, Cotação (R14) | ✅ 0006 |
 | P2 | Frete, frete grátis e pedido mínimo vêm de `supplier_terms`; uma cotação com condição diferente é marcada como divergente. | R21; requisitos: "mostre condições divergentes" | proposta |
-| P3 | O status de cotação, proposta e pedido é derivado dos fatos, nunca editado. | DB12 abaixo | cotação ✅ 0006 |
-| P4 | Uma versão de proposta tem no máximo um item por produto. | consolidação por fornecedor (R11) | proposta |
-| P5 | Qualquer mudança de preço, quantidade ou prazo depois da aprovação exige nova versão (tolerância zero no piloto). | requisitos, Cotação (R12) | proposta |
+| P3 | O status de cotação, proposta e pedido é derivado dos fatos, nunca editado. | DB12 abaixo | cotação ✅ 0006; proposta ✅ 0007 |
+| P4 | Uma versão de proposta tem no máximo um item por produto. | consolidação por fornecedor (R11) | ✅ 0007 |
+| P5 | Qualquer mudança de preço, quantidade ou prazo depois da aprovação exige nova versão (tolerância zero no piloto). | requisitos, Cotação (R12) | ✅ 0007, pelo hash dos itens |
 | P6 | Toda tentativa de executar uma aprovação é registrada, inclusive as repetidas. | mede ações duplicadas (avaliação) | proposta |
 | P7 | A quantidade aceita em um recebimento nunca passa do pendente da linha do pedido. | R10 | proposta |
-| P8 | Uma versão já decidida não pode ser substituída; editar uma versão pendente cria a próxima. | R11, R12 | proposta |
+| P8 | Uma versão já decidida não pode ser substituída; editar uma versão pendente cria a próxima. | R11, R12 | ✅ 0007 |
 
 Nova decisão de modelagem:
 
@@ -42,11 +42,11 @@ Mesma notação de [10-store-inventory.md](10-store-inventory.md#2-modelo-lógic
 | QUOTE_REQUEST_ITEMS(**id**, *quote_request_id*, line_no, *product_id*, needed_qty, needed_by_on) ✅ | {id}, {quote_request_id, line_no}, {quote_request_id, product_id} | quote_request_id → QUOTE_REQUESTS; product_id → PRODUCTS |
 | SUPPLIER_MESSAGES(**id**, *supplier_id*, direction, *quote_request_id*, *purchase_order_id*, external_message_id, body, occurred_at, recorded_at) ✅³ | {id}, {external_message_id} | supplier_id → SUPPLIERS; (quote_request_id, supplier_id) → QUOTE_REQUESTS(id, supplier_id); (purchase_order_id, supplier_id) → PURCHASE_ORDERS(id, supplier_id) |
 | OFFERS(**id**, *supplier_product_id*, *quote_request_item_id*, *source_message_id*, *source_document_id*, unit_price, available_qty, promised_on, valid_until, verdict, verdict_notes, *supersedes_offer_id*, created_at) ✅⁴ | {id}, {source_message_id, supplier_product_id}, {supersedes_offer_id}¹ | supplier_product_id → SUPPLIER_PRODUCTS; quote_request_item_id → QUOTE_REQUEST_ITEMS; source_message_id → SUPPLIER_MESSAGES; source_document_id → SUPPLIER_DOCUMENTS; supersedes_offer_id → OFFERS |
-| PROPOSALS(**id**, code, *store_id*, *supplier_id*, created_at) | {id}, {code} | store_id → STORES; supplier_id → SUPPLIERS |
-| PROPOSAL_VERSIONS(**id**, *proposal_id*, version_no, *supersedes_version_id*, author_kind, author_ref, content_hash, note, created_at) | {id}, {proposal_id, version_no}, {supersedes_version_id}¹ | proposal_id → PROPOSALS; supersedes_version_id → PROPOSAL_VERSIONS |
-| PROPOSAL_ITEMS(**id**, *proposal_version_id*, line_no, *product_id*, *offer_id*, *policy_run_id*, proposed_packs, rationale, assumptions) | {id}, {proposal_version_id, line_no}, {proposal_version_id, product_id} | proposal_version_id → PROPOSAL_VERSIONS; product_id → PRODUCTS; offer_id → OFFERS; policy_run_id → POLICY_RUNS |
-| PROPOSAL_ITEM_ALTERNATIVES(***proposal_item_id***, ***offer_id***, reason_not_chosen) | {proposal_item_id, offer_id} | proposal_item_id → PROPOSAL_ITEMS; offer_id → OFFERS |
-| APPROVAL_DECISIONS(**id**, *proposal_version_id*, approved_content_hash, decision, decided_by, decided_at, comment) | {id}, {proposal_version_id} | (proposal_version_id, approved_content_hash) → PROPOSAL_VERSIONS(id, content_hash) |
+| PROPOSALS(**id**, code, external_ref, *store_id*, *supplier_id*, created_at) ✅ | {id}, {code}, {external_ref} | store_id → STORES; supplier_id → SUPPLIERS |
+| PROPOSAL_VERSIONS(**id**, *proposal_id*, version_no, *supersedes_version_id*, author_kind, author_ref, content_hash, note, created_at) ✅ | {id}, {proposal_id, version_no}, {supersedes_version_id}¹ | proposal_id → PROPOSALS; supersedes_version_id → PROPOSAL_VERSIONS |
+| PROPOSAL_ITEMS(**id**, *proposal_version_id*, line_no, *product_id*, *offer_id*, *policy_run_id*, proposed_packs, rationale, assumptions) ✅ | {id}, {proposal_version_id, line_no}, {proposal_version_id, product_id} | proposal_version_id → PROPOSAL_VERSIONS; product_id → PRODUCTS; offer_id → OFFERS; policy_run_id → POLICY_RUNS |
+| PROPOSAL_ITEM_ALTERNATIVES(***proposal_item_id***, ***offer_id***, reason_not_chosen) ✅ | {proposal_item_id, offer_id} | proposal_item_id → PROPOSAL_ITEMS; offer_id → OFFERS |
+| APPROVAL_DECISIONS(**id**, *proposal_version_id*, approved_content_hash, decision, decided_by, decided_at, comment) ✅ | {id}, {proposal_version_id} | (proposal_version_id, approved_content_hash) → PROPOSAL_VERSIONS(id, content_hash) |
 | EXECUTION_ATTEMPTS(**id**, *approval_decision_id*, attempted_at, outcome, blocked_reason, *purchase_order_id*) | {id} | approval_decision_id → APPROVAL_DECISIONS; purchase_order_id → PURCHASE_ORDERS |
 | PURCHASE_ORDERS(**id**, code, *approval_decision_id*, *store_id*, *supplier_id*, issued_at) | {id}, {code}, {approval_decision_id} | approval_decision_id → APPROVAL_DECISIONS; store_id → STORES; supplier_id → SUPPLIERS |
 | PO_LINES(**id**, *purchase_order_id*, line_no, *proposal_item_id*) | {id}, {purchase_order_id, line_no}, {proposal_item_id} | purchase_order_id → PURCHASE_ORDERS; proposal_item_id → PROPOSAL_ITEMS |
@@ -69,7 +69,7 @@ Mesma notação de [10-store-inventory.md](10-store-inventory.md#2-modelo-lógic
 
 1. **Não guardar o que se deriva (DB12).** Quantidade pedida (`proposed_packs × pack_size`), preço (da oferta, imutável), totais e frete (das condições vigentes), status e ocorrências são calculados em views. Guardá-los criaria dependências entre atributos não-chave e anomalias de atualização.
 2. **Chave propagada com garantia declarativa.** `receipt_lines.purchase_order_id` repete o pedido do recebimento, mas duas FKs compostas obrigam o recebimento e a linha do pedido a pertencerem ao **mesmo** pedido. Sem essa coluna, a regra só caberia em trigger. Pelo mesmo motivo, `supplier_messages.supplier_id` entra nas FKs compostas para a cotação e o pedido.
-3. **`approval_decisions` referencia o par (versão, hash).** A FK composta garante que a decisão aprovou exatamente o conteúdo exibido (R12): um hash diferente é recusado pelo banco.
+3. **`approval_decisions` referencia o par (versão, hash).** A FK composta garante que a decisão aprovou exatamente o conteúdo exibido (R12): um hash diferente é recusado pelo banco. E o hash não é só confiado à aplicação: no COMMIT, o banco o recalcula a partir dos itens (linha, produto, oferta e caixas, função `core.proposal_content_hash`) e recusa a versão se não bater, inclusive quando um item é acrescentado depois.
 4. **`policy_runs` é um instantâneo de evidência.** Guarda as entradas e as saídas do cálculo como foram mostradas ao aprovador. A dependência entradas → saídas é intencional: o registro prova o que foi calculado com aquela `policy_version`, mesmo que a fórmula mude depois. Um teste recalcula as saídas a partir das entradas.
 5. **Redundâncias conferidas por trigger:** `proposal_items.product_id` (do produto da oferta, necessário para a chave {versão, produto}) e `purchase_orders.store_id`/`supplier_id` (os da proposta aprovada).
 6. **`search_vector` não é atributo de base:** depende de `content` e, no físico, é coluna gerada.
@@ -222,6 +222,7 @@ erDiagram
     proposals {
         bigint id PK
         text code UK "gerada, ex. PR-0012"
+        text external_ref UK "idempotência"
         bigint store_id FK
         bigint supplier_id FK
         timestamptz created_at
@@ -351,7 +352,7 @@ erDiagram
     offers |o..o{ po_change_requests : "substitute_offer_id"
 ```
 
-No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.receipt_line_id` (única); o custo unitário do recebimento é o preço da oferta. O simulador ganha o tipo físico `DELIVERY`. `po_change_requests` entra no incremento 4.
+Já existem `proposals`, `proposal_versions`, `proposal_items`, `proposal_item_alternatives` e `approval_decisions` (migração 0007). No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.receipt_line_id` (única); o custo unitário do recebimento é o preço da oferta. O simulador ganha o tipo físico `DELIVERY`. `po_change_requests` entra no incremento 4.
 
 ### 3.3 Restrições declarativas
 
@@ -364,9 +365,10 @@ No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.r
 | `quote_request_items` ✅ | `UNIQUE (quote_request_id, line_no)`; `UNIQUE (quote_request_id, product_id)`; `needed_qty > 0` | um item por produto na cotação |
 | `supplier_messages` ✅ | `UNIQUE (external_message_id)`; `direction IN ('OUTBOUND','INBOUND')`; `recorded_at >= occurred_at`; `num_nonnulls(quote_request_id, purchase_order_id) <= 1` (no B2) | deduplicação (R12); mensagem ligada a no máximo um assunto |
 | `offers` ✅ | `num_nonnulls(source_message_id, source_document_id) = 1` (por ora, `source_message_id NOT NULL`); `UNIQUE (source_message_id, supplier_product_id)`; `UNIQUE (supersedes_offer_id)`; `unit_price > 0`; `available_qty IS NULL OR available_qty >= 0`; `verdict IN ('VALID','AMBIGUOUS','REJECTED')`; `verdict = 'VALID' OR verdict_notes IS NOT NULL`; `valid_until > created_at` | origem sempre preservada (R14); reprocessar a mesma resposta não duplica a oferta; substituição em cadeia linear; recusa e ambiguidade explicadas |
-| `proposal_versions` | `UNIQUE (proposal_id, version_no)`; `UNIQUE (supersedes_version_id)`; `UNIQUE (id, content_hash)`; `version_no >= 1`; `author_kind IN ('POLICY','AGENT','HUMAN')` | cadeia linear de versões; alvo da FK da decisão |
-| `proposal_items` | `UNIQUE (proposal_version_id, line_no)`; `UNIQUE (proposal_version_id, product_id)`; `proposed_packs > 0` | P4 |
-| `approval_decisions` | `UNIQUE (proposal_version_id)`; FK composta `(proposal_version_id, approved_content_hash)`; `decision IN ('APPROVED','REJECTED')` | R12, R25 |
+| `proposals` ✅ | `UNIQUE (code)`, gerado do id (`PR-0001`); `UNIQUE (external_ref)` | reenvio da mesma proposta não a duplica |
+| `proposal_versions` ✅ | `UNIQUE (proposal_id, version_no)`; `UNIQUE (supersedes_version_id)`; `UNIQUE (id, content_hash)`; `version_no >= 1`; `(version_no = 1) = (supersedes_version_id IS NULL)`; `content_hash` com 64 dígitos hexadecimais; `author_kind IN ('POLICY','AGENT','HUMAN')` | cadeia linear de versões; alvo da FK da decisão |
+| `proposal_items` ✅ | `UNIQUE (proposal_version_id, line_no)`; `UNIQUE (proposal_version_id, product_id)`; `proposed_packs > 0`; `policy_run_id` opcional (item incluído à mão) | P4 |
+| `approval_decisions` ✅ | `UNIQUE (proposal_version_id)`; FK composta `(proposal_version_id, approved_content_hash)`; `decision IN ('APPROVED','REJECTED')` | R12, R25 |
 | `execution_attempts` | `outcome IN ('EXECUTED','ALREADY_EXECUTED','BLOCKED')`; `(outcome = 'BLOCKED') = (blocked_reason IS NOT NULL)`; `(outcome = 'BLOCKED') = (purchase_order_id IS NULL)` | P6 |
 | `purchase_orders` | `UNIQUE (approval_decision_id)`; `UNIQUE (id, supplier_id)` | uma ordem por aprovação (R12) |
 | `po_lines` | `UNIQUE (purchase_order_id, line_no)`; `UNIQUE (proposal_item_id)`; `UNIQUE (id, purchase_order_id)` | alvo da FK composta dos recebimentos |
@@ -384,10 +386,11 @@ No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.r
 | `write_once` | `po_change_requests` | antes de UPDATE | só permite preencher a decisão uma vez |
 | `require_available_record` | `supplier_messages` ✅, `po_confirmations`, `receipts` | antes de INSERT | R28 |
 | `check_offer_origin` ✅ | `offers` | antes de INSERT | produto do item cotado = produto da oferta; a fonte é mensagem `INBOUND` do fornecedor da oferta; a oferta não é anterior à mensagem; a substituída é do mesmo item de fornecedor |
-| `check_proposal_item` | `proposal_items` | antes de INSERT | produto = produto da oferta; fornecedor da oferta = fornecedor da proposta; oferta `VALID`; execução da política do mesmo produto |
-| `check_new_version` | `proposal_versions` | antes de INSERT | a anterior é da mesma proposta, não tem decisão e `version_no` é o seguinte (P8) |
-| `version_requires_items` | `proposal_versions` | depois de INSERT, adiada até o COMMIT | versão sem item é recusada |
-| `check_decision` | `approval_decisions` | antes de INSERT | recusa decidir uma versão substituída |
+| `check_proposal_item` ✅ | `proposal_items` | antes de INSERT | produto = produto da oferta; fornecedor da oferta = fornecedor da proposta; oferta `VALID`, não substituída e ainda válida quando a versão foi criada; execução da política do mesmo produto e loja |
+| `check_new_version` ✅ | `proposal_versions` | antes de INSERT | trava a versão anterior; ela é da mesma proposta, não tem decisão, não é posterior à nova e `version_no` é o seguinte (P8) |
+| `version_matches_items` e `item_matches_version` ✅ | `proposal_versions` e `proposal_items` | depois de INSERT, adiadas até o COMMIT | recalculam o hash a partir dos itens e recusam se não bater: versão sem item, hash errado ou item acrescentado depois (substituem `version_requires_items`) |
+| `check_item_alternative` ✅ | `proposal_item_alternatives` | antes de INSERT | a alternativa é outra oferta do mesmo produto do item |
+| `check_decision` ✅ | `approval_decisions` | antes de INSERT | trava a versão; recusa decidir uma versão substituída, decidir antes da versão existir e aprovar com oferta vencida (rejeitar pode) |
 | `check_po_origin` | `purchase_orders` | antes de INSERT | decisão `APPROVED`; loja e fornecedor iguais aos da proposta |
 | `po_requires_all_items` | `purchase_orders` | depois de INSERT, adiada até o COMMIT | cada item da versão aprovada tem exatamente uma linha no pedido |
 | `check_confirmation` | `po_confirmations` | antes de INSERT | mensagem `INBOUND` do fornecedor do pedido; `confirmed_qty` ≤ quantidade pedida |
@@ -400,9 +403,9 @@ No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.r
 
 | View | Deriva | Regra |
 |---|---|---|
-| `proposal_item_lines` | quantidade, preço e total por item | `qty = proposed_packs × pack_size`; `unit_price` da oferta |
-| `proposal_version_totals` | subtotal, frete, total, pedido mínimo atendido | condições vigentes em `created_at` da versão |
-| `proposal_version_status` | status da versão | precedência abaixo |
+| `proposal_item_lines` ✅ | quantidade, preço e total por item | `qty = proposed_packs × pack_size`; `unit_price` da oferta |
+| `proposal_version_totals` ✅ | subtotal, frete, total, pedido mínimo atendido | condições vigentes em `created_at` da versão |
+| `proposal_version_status` ✅ | status da versão | precedência abaixo; `EXECUTED` e `REVISION_REQUIRED` entram com os pedidos de compra |
 | `po_line_status` | pedido, confirmado, aceito, avariado, cancelado, pendente, data prevista | SQL abaixo |
 | `purchase_order_status` | status do pedido | a partir das linhas |
 | `quote_request_status` ✅ | `OPEN`, `ANSWERED` ou `EXPIRED` | mensagem `INBOUND` ligada; prazo × agora |
@@ -512,7 +515,7 @@ Além dos gerados por `PRIMARY KEY` e `UNIQUE`:
 | `policy_runs (product_id, computed_at)` ✅ | última execução da política por produto |
 | `offers (quote_request_item_id)`; `offers (supplier_product_id, valid_until)` ✅ | ofertas de uma cotação; ofertas válidas |
 | `supplier_messages (quote_request_id)` ✅; `supplier_messages (purchase_order_id)` | conversa de uma cotação ou pedido |
-| `proposal_items (offer_id)`; `proposal_items (policy_run_id)` | rastrear evidências |
+| `proposal_items (offer_id)`; `proposal_items (policy_run_id)` ✅ | rastrear evidências |
 | `execution_attempts (approval_decision_id, attempted_at)` | última tentativa |
 | `po_confirmations (po_line_id, recorded_at)` | confirmação vigente |
 | `receipt_lines (po_line_id)` | quantidades recebidas |
@@ -523,7 +526,7 @@ Além dos gerados por `PRIMARY KEY` e `UNIQUE`:
 | Papel | Permissões |
 |---|---|
 | `merc_domain` | INSERT em todas as tabelas deste arquivo; UPDATE só em `decision`, `decided_by` e `decided_at` de `po_change_requests` |
-| `merc_replenishment_agent` | em `replenishment_view`: política vigente da loja e execuções da política (`current_store_policies` e `policy_runs` ✅), cotações com status e ofertas normalizadas (**sem** o texto das mensagens nem as notas do veredito) ✅, linhas, totais e status de propostas, `po_line_status`, ocorrências |
+| `merc_replenishment_agent` | em `replenishment_view`: política vigente da loja e execuções da política (`current_store_policies` e `policy_runs` ✅), cotações com status e ofertas normalizadas (**sem** o texto das mensagens nem as notas do veredito) ✅, linhas, totais e status de propostas (`proposal_versions` e `proposal_item_lines` ✅), `po_line_status`, ocorrências |
 | `merc_supplier_agent` | em `supplier_view`: cotações e itens, mensagens **com** texto bruto e ofertas ✅, documentos e trechos, `po_line_status` dos pedidos do fornecedor |
 
 Decisões humanas (`approval_decisions` e a decisão de `po_change_requests`) só entram pela interface de aprovação, ou pelo aprovador simulado na avaliação; nenhuma ferramenta de agente as cria.

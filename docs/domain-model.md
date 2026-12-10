@@ -232,7 +232,7 @@ classDiagram
 - Tudo é conta pura sobre valores imutáveis: o mesmo histórico dá o mesmo S, e os testes refazem o exemplo do plano (S = 45, pedido de 18 un).
 - `DaySales.available` separa procura baixa de produto em falta: dias com falta não entram na média (procura censurada).
 - `PolicyRun` é a evidência mostrada ao aprovador: entradas e saídas do cálculo. O banco confere a posição e a necessidade ao gravar.
-- `RoundedOrder` (caixas inteiras, com o excesso explicado) já existe e entra na proposta de compra da feature B2.
+- `RoundedOrder` (caixas inteiras, com o excesso explicado) é usado por `item_from_policy` para montar o item da proposta (seção 2.5).
 
 ### 2.4 Fornecimento
 
@@ -282,6 +282,60 @@ classDiagram
 - Reenviar a mesma cotação, mensagem ou oferta devolve o registro existente; com outro conteúdo, é conflito (idempotência).
 - `unit_price_from_pack` converte o preço da caixa: R$ 13,20 a caixa de 6 = R$ 2,20 por unidade.
 
+### 2.5 Compras (propostas e aprovação)
+
+```mermaid
+classDiagram
+  direction LR
+  class PurchasingService {
+    <<service>>
+    create_proposal()
+    revise_proposal()
+    decide()
+  }
+  class PurchasingRepository {
+    <<repository>>
+    version_status()
+  }
+  class Proposal {
+    <<entity>>
+    code
+    external_ref
+  }
+  class ProposalVersion {
+    <<entity>>
+    version_no
+    content_hash
+  }
+  class ProposalItem {
+    <<value object>>
+    packs
+    rationale
+  }
+  class Alternative {
+    <<value object>>
+    reason_not_chosen
+  }
+  class ApprovalDecision {
+    <<entity>>
+    decision
+    shown_hash
+  }
+  PurchasingService --> PurchasingRepository
+  Proposal "1" *-- "1..*" ProposalVersion
+  ProposalVersion "1" *-- "1..*" ProposalItem
+  ProposalItem "1" *-- "*" Alternative
+  ProposalVersion --> "0..1" ProposalVersion : substitui
+  ApprovalDecision --> "1" ProposalVersion : versão + hash
+  ProposalItem ..> "1" Offer : preço e data
+  ProposalItem ..> "0..1" PolicyRun : motivo
+```
+
+- A proposta só muda por versões novas, e a decisão vale para a versão e o hash exibidos. O banco recalcula o hash a partir dos itens no COMMIT: é impossível aprovar uma coisa e comprar outra.
+- O hash cobre linha, produto, oferta e caixas; a justificativa fica de fora, porque mudar a explicação não muda a compra.
+- `item_from_policy` junta o cálculo da política, a oferta e o arredondamento por caixa num item com a justificativa pronta.
+- Status, totais e frete são calculados (views): pendente, aprovada, rejeitada, substituída ou vencida.
+
 ## 3. Funcionamento dos agentes (incrementos 5 e 6)
 
 ![Funcionamento dos agentes](diagrams/funcionamento-agentes.svg)
@@ -297,7 +351,7 @@ classDiagram
 | Catálogo | loja, produtos e preços como classes (hoje: tabelas e a carga do piloto) | 3 |
 | Reposição | casos de abastecimento (a política (R,S) já existe, seção 2.3) | 5 |
 | Fornecimento | agente de fornecedores e documentos (RAG); cotações e ofertas já existem (seção 2.4) | 6 |
-| Compras | propostas, aprovações, pedidos e recebimentos | 3, 4 |
+| Compras | pedidos e recebimentos; tela de aprovação (propostas e decisão já existem, seção 2.5) | 3, 4 |
 | Decisão | harness, agentes, guardrails e tools | 5, 6 |
 | Avaliação | métricas e comparação de execuções | 7 |
 
