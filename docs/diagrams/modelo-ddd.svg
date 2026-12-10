@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="716" viewBox="0 0 680 716" role="img">
-  <title>Modelo DDD do que já existe: Simulação, Estoque, Reposição e Fornecimento</title>
-  <desc>A Simulação chama o Estoque pela interface do InventoryService. No Estoque, InventoryService usa InventoryRepository; Sale contém um ou mais SaleLine; cada item e cada ajuste geram um StockMovement; StockBalance é a soma dos movimentos. Na Reposição, ReplenishmentReview usa ReplenishmentRepository, que lê o registro do Estoque e grava cada PolicyRun. No Fornecimento, a SupplierMessage responde a uma QuoteRequest e cada Offer guarda a mensagem de origem.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="842" viewBox="0 0 680 842" role="img">
+  <title>Modelo DDD do que já existe: Simulação, Estoque, Reposição, Fornecimento e Compras</title>
+  <desc>A Simulação chama o Estoque pela interface do InventoryService. No Estoque, InventoryService usa InventoryRepository; Sale contém um ou mais SaleLine; cada item e cada ajuste geram um StockMovement; StockBalance é a soma dos movimentos. Na Reposição, ReplenishmentReview usa ReplenishmentRepository, que lê o registro do Estoque e grava cada PolicyRun. No Fornecimento, a SupplierMessage responde a uma QuoteRequest e cada Offer guarda a mensagem de origem. Em Compras, a ApprovalDecision aponta para a ProposalVersion, que contém os ProposalItems, e cada item usa uma Offer.</desc>
   <style>
     text { font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; dominant-baseline: central; }
     .th { font-size: 14px; font-weight: 600; fill: #2C2C2A; }
@@ -21,9 +21,9 @@
       <path d="M2 1L8 5L2 9" fill="none" stroke="#2C2C2A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect width="680" height="716" fill="#FFFFFF"/>
+  <rect width="680" height="842" fill="#FFFFFF"/>
 
-  <rect class="system" x="10" y="10" width="660" height="694" rx="14"/>
+  <rect class="system" x="10" y="10" width="660" height="820" rx="14"/>
   <text class="th" x="24" y="28">Mercearia autônoma · modelo DDD do que já existe</text>
   <rect class="module" x="24" y="44" width="170" height="382" rx="10"/>
   <text class="th mid" x="109" y="58">Simulação</text>
@@ -195,4 +195,39 @@
   <text class="ts" x="212" y="630">0..1</text>
   <line class="arr" x1="484" y1="640" x2="442" y2="640" marker-end="url(#arrow)"/>
   <text class="ts" x="448" y="630">1</text>
+
+  <!-- Compras -->
+  <rect class="module" x="24" y="704" width="636" height="112" rx="10"/>
+  <text class="th mid" x="342" y="718">Compras</text>
+
+  <rect class="box" x="36" y="730" width="170" height="72"/>
+  <line class="sep" x1="36" y1="766" x2="206" y2="766"/>
+  <text class="st mid" x="121" y="741">«entity»</text>
+  <text class="th mid" x="121" y="756">ApprovalDecision</text>
+  <text class="ts mid" x="121" y="778">decision</text>
+  <text class="ts mid" x="121" y="792">versão + hash</text>
+
+  <rect class="box" x="250" y="730" width="190" height="72"/>
+  <line class="sep" x1="250" y1="766" x2="440" y2="766"/>
+  <text class="st mid" x="345" y="741">«entity»</text>
+  <text class="th mid" x="345" y="756">ProposalVersion</text>
+  <text class="ts mid" x="345" y="778">version_no · content_hash</text>
+  <text class="ts mid" x="345" y="792">substitui (0..1)</text>
+
+  <rect class="box" x="484" y="730" width="164" height="72"/>
+  <line class="sep" x1="484" y1="766" x2="648" y2="766"/>
+  <text class="st mid" x="566" y="741">«value object»</text>
+  <text class="th mid" x="566" y="756">ProposalItem</text>
+  <text class="ts mid" x="566" y="778">packs · rationale</text>
+  <text class="ts mid" x="566" y="792">policy_run (0..1)</text>
+
+  <line class="arr" x1="206" y1="766" x2="248" y2="766" marker-end="url(#arrow)"/>
+  <text class="ts" x="236" y="756">1</text>
+  <polygon points="440,766 446,761 452,766 446,771" fill="#2C2C2A"/>
+  <line class="arr" x1="452" y1="766" x2="482" y2="766" marker-end="url(#arrow)"/>
+  <text class="ts" x="470" y="756">+</text>
+
+  <!-- O item usa uma oferta do Fornecimento -->
+  <line class="arr" x1="566" y1="730" x2="566" y2="678" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text class="ts" x="574" y="697">oferta</text>
 </svg>
