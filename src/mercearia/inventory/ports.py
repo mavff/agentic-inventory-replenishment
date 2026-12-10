@@ -16,6 +16,7 @@ from mercearia.inventory.domain import (
     RecordCount,
     RecordSale,
 )
+from mercearia.shared.errors import IdempotencyConflict as IdempotencyConflict
 from mercearia.shared.types import (
     AdjustmentId,
     CountId,
@@ -24,10 +25,6 @@ from mercearia.shared.types import (
     ProductId,
     SaleId,
 )
-
-
-class IdempotencyConflict(Exception):
-    """A mesma chave chegou de novo com conteúdo diferente do já gravado."""
 
 
 @dataclass(frozen=True, slots=True)

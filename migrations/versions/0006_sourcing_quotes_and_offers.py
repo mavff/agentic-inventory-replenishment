@@ -86,6 +86,9 @@ TABLES = (
         verdict_notes         text,
         supersedes_offer_id   bigint        UNIQUE REFERENCES core.offers (id),
         created_at            timestamptz   NOT NULL,
+        -- Uma mensagem gera no máximo uma oferta por item: reprocessar a
+        -- mesma resposta não duplica a oferta.
+        UNIQUE (source_message_id, supplier_product_id),
         CONSTRAINT offers_notes_check
             CHECK (verdict = 'VALID' OR verdict_notes IS NOT NULL),
         CONSTRAINT offers_validity_check CHECK (valid_until > created_at)
