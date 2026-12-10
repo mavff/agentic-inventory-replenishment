@@ -232,7 +232,55 @@ classDiagram
 - Tudo é conta pura sobre valores imutáveis: o mesmo histórico dá o mesmo S, e os testes refazem o exemplo do plano (S = 45, pedido de 18 un).
 - `DaySales.available` separa procura baixa de produto em falta: dias com falta não entram na média (procura censurada).
 - `PolicyRun` é a evidência mostrada ao aprovador: entradas e saídas do cálculo. O banco confere a posição e a necessidade ao gravar.
-- `RoundedOrder` (caixas inteiras, com o excesso explicado) já existe e entra na proposta de compra da feature B.
+- `RoundedOrder` (caixas inteiras, com o excesso explicado) já existe e entra na proposta de compra da feature B2.
+
+### 2.4 Fornecimento
+
+```mermaid
+classDiagram
+  direction LR
+  class SourcingService {
+    <<service>>
+    request_quote()
+    record_message()
+    record_offer()
+  }
+  class SourcingRepository {
+    <<repository>>
+    quote_status()
+  }
+  class QuoteRequest {
+    <<entity>>
+    external_ref
+    reply_deadline_at
+  }
+  class QuoteRequestItem {
+    <<value object>>
+    needed_qty
+    needed_by_on
+  }
+  class SupplierMessage {
+    <<entity>>
+    direction
+    body
+  }
+  class Offer {
+    <<entity>>
+    unit_price
+    verdict
+  }
+  SourcingService --> SourcingRepository
+  QuoteRequest "1" *-- "1..*" QuoteRequestItem
+  SupplierMessage --> "0..1" QuoteRequest : responde
+  Offer --> "1" SupplierMessage : origem
+  Offer --> "0..1" QuoteRequestItem : cota
+  Offer --> "0..1" Offer : substitui
+```
+
+- A mensagem guarda o texto como chegou; a oferta guarda só números conferidos (preço por unidade, data, validade, veredito). O agente de reposição vê a oferta, nunca o texto (quarentena).
+- Nada muda depois de gravado: renegociar gera uma oferta nova que substitui a anterior (P1), e o status da cotação é calculado (aberta, respondida ou vencida).
+- Reenviar a mesma cotação, mensagem ou oferta devolve o registro existente; com outro conteúdo, é conflito (idempotência).
+- `unit_price_from_pack` converte o preço da caixa: R$ 13,20 a caixa de 6 = R$ 2,20 por unidade.
 
 ## 3. Funcionamento dos agentes (incrementos 5 e 6)
 
@@ -248,7 +296,7 @@ classDiagram
 |---|---|---|
 | Catálogo | loja, produtos e preços como classes (hoje: tabelas e a carga do piloto) | 3 |
 | Reposição | casos de abastecimento (a política (R,S) já existe, seção 2.3) | 5 |
-| Fornecimento | fornecedores, cotações e ofertas | 3, 6 |
+| Fornecimento | agente de fornecedores e documentos (RAG); cotações e ofertas já existem (seção 2.4) | 6 |
 | Compras | propostas, aprovações, pedidos e recebimentos | 3, 4 |
 | Decisão | harness, agentes, guardrails e tools | 5, 6 |
 | Avaliação | métricas e comparação de execuções | 7 |

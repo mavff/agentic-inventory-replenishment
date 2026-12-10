@@ -19,6 +19,11 @@ AdjustmentId = NewType("AdjustmentId", int)
 MovementId = NewType("MovementId", int)
 SupplierId = NewType("SupplierId", int)
 PolicyRunId = NewType("PolicyRunId", int)
+SupplierProductId = NewType("SupplierProductId", int)
+QuoteRequestId = NewType("QuoteRequestId", int)
+QuoteRequestItemId = NewType("QuoteRequestItemId", int)
+SupplierMessageId = NewType("SupplierMessageId", int)
+OfferId = NewType("OfferId", int)
 
 MONEY_PLACES = 2
 UNIT_COST_PLACES = 4

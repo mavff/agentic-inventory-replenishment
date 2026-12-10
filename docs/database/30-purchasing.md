@@ -1,6 +1,6 @@
 # Política, cotações e compras (incrementos 3, 4 e 6)
 
-> **Desenho-alvo, níveis lógico e físico.** Detalha as entidades de política e compras da [visão geral](00-overview.md), no schema `core`. O estado real está no [README](../../README.md). ✅ marca o que já existe na migração 0005 (incremento 3, feature A).
+> **Desenho-alvo, níveis lógico e físico.** Detalha as entidades de política e compras da [visão geral](00-overview.md), no schema `core`. O estado real está no [README](../../README.md). ✅ marca o que já existe nas migrações 0005 (política) e 0006 (cotações e ofertas).
 
 **Contextos do domínio.** As tabelas desta área pertencem a três contextos do [modelo de domínio](../domain-model.md). Elas ficam juntas neste arquivo porque se ligam por chaves estrangeiras e entram nos mesmos incrementos.
 
@@ -14,9 +14,9 @@
 
 | # | Regra | Fonte | Status |
 |---|---|---|---|
-| P1 | Ofertas são imutáveis; negociação ou esclarecimento gera uma nova oferta que substitui a anterior. | requisitos, Cotação (R14) | proposta |
+| P1 | Ofertas são imutáveis; negociação ou esclarecimento gera uma nova oferta que substitui a anterior. | requisitos, Cotação (R14) | ✅ 0006 |
 | P2 | Frete, frete grátis e pedido mínimo vêm de `supplier_terms`; uma cotação com condição diferente é marcada como divergente. | R21; requisitos: "mostre condições divergentes" | proposta |
-| P3 | O status de cotação, proposta e pedido é derivado dos fatos, nunca editado. | DB12 abaixo | proposta |
+| P3 | O status de cotação, proposta e pedido é derivado dos fatos, nunca editado. | DB12 abaixo | cotação ✅ 0006 |
 | P4 | Uma versão de proposta tem no máximo um item por produto. | consolidação por fornecedor (R11) | proposta |
 | P5 | Qualquer mudança de preço, quantidade ou prazo depois da aprovação exige nova versão (tolerância zero no piloto). | requisitos, Cotação (R12) | proposta |
 | P6 | Toda tentativa de executar uma aprovação é registrada, inclusive as repetidas. | mede ações duplicadas (avaliação) | proposta |
@@ -38,10 +38,10 @@ Mesma notação de [10-store-inventory.md](10-store-inventory.md#2-modelo-lógic
 | STORE_POLICIES(**id**, *store_id*, valid_from, review_period_days, review_weekday, service_level, max_coverage_days, weekly_budget_amount, margin_floor_rate, loss_limit_rate) ✅² | {id}, {store_id, valid_from} | store_id → STORES |
 | PRODUCT_POLICIES(**id**, *store_id*, *product_id*, valid_from, max_on_hand_qty, service_level_override, is_mandatory) | {id}, {store_id, product_id, valid_from} | store_id → STORES; product_id → PRODUCTS |
 | POLICY_RUNS(**id**, *store_id*, *product_id*, *supplier_id*, policy_version, computed_at, review_period_days, service_level, z_value, demand_window_days, available_days, mean_daily_demand, std_daily_demand, lead_time_days, lead_time_std_days, safety_stock, target_level, on_hand_qty, on_order_qty, committed_qty, inventory_position, net_need_qty, stockout_risk_on, lost_units_if_wait) ✅ | {id} | store_id → STORES; product_id → PRODUCTS; supplier_id → SUPPLIERS |
-| QUOTE_REQUESTS(**id**, *store_id*, *supplier_id*, external_ref, requested_by_kind, requested_at, reply_deadline_at) | {id}, {external_ref} | store_id → STORES; supplier_id → SUPPLIERS |
-| QUOTE_REQUEST_ITEMS(**id**, *quote_request_id*, line_no, *product_id*, needed_qty, needed_by_on) | {id}, {quote_request_id, line_no} | quote_request_id → QUOTE_REQUESTS; product_id → PRODUCTS |
-| SUPPLIER_MESSAGES(**id**, *supplier_id*, direction, *quote_request_id*, *purchase_order_id*, external_message_id, body, occurred_at, recorded_at) | {id}, {external_message_id} | supplier_id → SUPPLIERS; (quote_request_id, supplier_id) → QUOTE_REQUESTS(id, supplier_id); (purchase_order_id, supplier_id) → PURCHASE_ORDERS(id, supplier_id) |
-| OFFERS(**id**, *supplier_product_id*, *quote_request_item_id*, *source_message_id*, *source_document_id*, unit_price, available_qty, promised_on, valid_until, verdict, verdict_notes, *supersedes_offer_id*, created_at) | {id} | supplier_product_id → SUPPLIER_PRODUCTS; quote_request_item_id → QUOTE_REQUEST_ITEMS; source_message_id → SUPPLIER_MESSAGES; source_document_id → SUPPLIER_DOCUMENTS; supersedes_offer_id → OFFERS |
+| QUOTE_REQUESTS(**id**, *store_id*, *supplier_id*, external_ref, requested_by_kind, requested_at, reply_deadline_at) ✅ | {id}, {external_ref} | store_id → STORES; supplier_id → SUPPLIERS |
+| QUOTE_REQUEST_ITEMS(**id**, *quote_request_id*, line_no, *product_id*, needed_qty, needed_by_on) ✅ | {id}, {quote_request_id, line_no}, {quote_request_id, product_id} | quote_request_id → QUOTE_REQUESTS; product_id → PRODUCTS |
+| SUPPLIER_MESSAGES(**id**, *supplier_id*, direction, *quote_request_id*, *purchase_order_id*, external_message_id, body, occurred_at, recorded_at) ✅³ | {id}, {external_message_id} | supplier_id → SUPPLIERS; (quote_request_id, supplier_id) → QUOTE_REQUESTS(id, supplier_id); (purchase_order_id, supplier_id) → PURCHASE_ORDERS(id, supplier_id) |
+| OFFERS(**id**, *supplier_product_id*, *quote_request_item_id*, *source_message_id*, *source_document_id*, unit_price, available_qty, promised_on, valid_until, verdict, verdict_notes, *supersedes_offer_id*, created_at) ✅⁴ | {id}, {source_message_id, supplier_product_id}, {supersedes_offer_id}¹ | supplier_product_id → SUPPLIER_PRODUCTS; quote_request_item_id → QUOTE_REQUEST_ITEMS; source_message_id → SUPPLIER_MESSAGES; source_document_id → SUPPLIER_DOCUMENTS; supersedes_offer_id → OFFERS |
 | PROPOSALS(**id**, code, *store_id*, *supplier_id*, created_at) | {id}, {code} | store_id → STORES; supplier_id → SUPPLIERS |
 | PROPOSAL_VERSIONS(**id**, *proposal_id*, version_no, *supersedes_version_id*, author_kind, author_ref, content_hash, note, created_at) | {id}, {proposal_id, version_no}, {supersedes_version_id}¹ | proposal_id → PROPOSALS; supersedes_version_id → PROPOSAL_VERSIONS |
 | PROPOSAL_ITEMS(**id**, *proposal_version_id*, line_no, *product_id*, *offer_id*, *policy_run_id*, proposed_packs, rationale, assumptions) | {id}, {proposal_version_id, line_no}, {proposal_version_id, product_id} | proposal_version_id → PROPOSAL_VERSIONS; product_id → PRODUCTS; offer_id → OFFERS; policy_run_id → POLICY_RUNS |
@@ -60,6 +60,10 @@ Mesma notação de [10-store-inventory.md](10-store-inventory.md#2-modelo-lógic
 ¹ Chave candidata só entre os valores não nulos.
 
 ² Já criada só com `review_period_days`, `review_weekday` e `service_level`. As outras colunas e PRODUCT_POLICIES entram com as regras que as usarem (orçamento, margem, cobertura, perdas e exceções por produto).
+
+³ Já criada sem `purchase_order_id`, que entra com os pedidos de compra (B2).
+
+⁴ Já criada sem `source_document_id` (incremento 6): por ora toda oferta vem de uma mensagem.
 
 ### 2.1 Dependências funcionais e formas normais
 
@@ -209,7 +213,7 @@ erDiagram
     supplier_documents ||--|{ document_chunks : "document_id"
 ```
 
-Já existem `store_policies` (sem as colunas marcadas como futuro) e `policy_runs`; `product_policies` ainda não. `supplier_documents`, `document_chunks` e a coluna `offers.source_document_id` entram no incremento 6; a coluna de embeddings do RAG híbrido, no incremento 8.
+Já existem `store_policies` (sem as colunas marcadas como futuro), `policy_runs`, `quote_requests`, `quote_request_items`, `supplier_messages` (sem `purchase_order_id`) e `offers` (sem `source_document_id`); `product_policies` ainda não. `supplier_documents`, `document_chunks` e a coluna `offers.source_document_id` entram no incremento 6; a coluna de embeddings do RAG híbrido, no incremento 8.
 
 ### 3.2 Propostas, aprovações, pedidos e recebimentos
 
@@ -356,10 +360,10 @@ No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.r
 | `store_policies` ✅ | `UNIQUE (store_id, valid_from)`; `review_period_days > 0`; `review_weekday BETWEEN 1 AND 7`; `service_level >= 0.5 AND service_level < 1` (abaixo de 50% o z fica negativo); taxas entre 0 e 1; valores `>= 0` | R16 |
 | `product_policies` | `UNIQUE (store_id, product_id, valid_from)`; `max_on_hand_qty > 0`; `service_level_override` nulo ou entre 0 e 1 | R16 |
 | `policy_runs` ✅ | `inventory_position = on_hand_qty + on_order_qty - committed_qty`; `net_need_qty = GREATEST(0, target_level - inventory_position)`; `available_days BETWEEN 0 AND demand_window_days`; `lost_units_if_wait = 0 OR stockout_risk_on IS NOT NULL` | coerência interna do instantâneo |
-| `quote_requests` | `UNIQUE (external_ref)`; `UNIQUE (id, supplier_id)`; `reply_deadline_at > requested_at`; `requested_by_kind IN ('POLICY','AGENT','HUMAN')` | alvo da FK composta das mensagens |
-| `quote_request_items` | `UNIQUE (quote_request_id, line_no)`; `needed_qty > 0` | — |
-| `supplier_messages` | `UNIQUE (external_message_id)`; `direction IN ('OUTBOUND','INBOUND')`; `num_nonnulls(quote_request_id, purchase_order_id) <= 1` | deduplicação (R12); mensagem ligada a no máximo um assunto |
-| `offers` | `num_nonnulls(source_message_id, source_document_id) = 1`; `unit_price > 0`; `available_qty IS NULL OR available_qty >= 0`; `verdict IN ('VALID','AMBIGUOUS','REJECTED')` | origem sempre preservada (R14) |
+| `quote_requests` ✅ | `UNIQUE (external_ref)`; `UNIQUE (id, supplier_id)`; `reply_deadline_at > requested_at`; `requested_by_kind IN ('POLICY','AGENT','HUMAN')` | alvo da FK composta das mensagens |
+| `quote_request_items` ✅ | `UNIQUE (quote_request_id, line_no)`; `UNIQUE (quote_request_id, product_id)`; `needed_qty > 0` | um item por produto na cotação |
+| `supplier_messages` ✅ | `UNIQUE (external_message_id)`; `direction IN ('OUTBOUND','INBOUND')`; `recorded_at >= occurred_at`; `num_nonnulls(quote_request_id, purchase_order_id) <= 1` (no B2) | deduplicação (R12); mensagem ligada a no máximo um assunto |
+| `offers` ✅ | `num_nonnulls(source_message_id, source_document_id) = 1` (por ora, `source_message_id NOT NULL`); `UNIQUE (source_message_id, supplier_product_id)`; `UNIQUE (supersedes_offer_id)`; `unit_price > 0`; `available_qty IS NULL OR available_qty >= 0`; `verdict IN ('VALID','AMBIGUOUS','REJECTED')`; `verdict = 'VALID' OR verdict_notes IS NOT NULL`; `valid_until > created_at` | origem sempre preservada (R14); reprocessar a mesma resposta não duplica a oferta; substituição em cadeia linear; recusa e ambiguidade explicadas |
 | `proposal_versions` | `UNIQUE (proposal_id, version_no)`; `UNIQUE (supersedes_version_id)`; `UNIQUE (id, content_hash)`; `version_no >= 1`; `author_kind IN ('POLICY','AGENT','HUMAN')` | cadeia linear de versões; alvo da FK da decisão |
 | `proposal_items` | `UNIQUE (proposal_version_id, line_no)`; `UNIQUE (proposal_version_id, product_id)`; `proposed_packs > 0` | P4 |
 | `approval_decisions` | `UNIQUE (proposal_version_id)`; FK composta `(proposal_version_id, approved_content_hash)`; `decision IN ('APPROVED','REJECTED')` | R12, R25 |
@@ -376,10 +380,10 @@ No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.r
 
 | Trigger | Tabela | Quando | O que faz |
 |---|---|---|---|
-| `forbid_mutation` | todas as tabelas deste arquivo, exceto `po_change_requests` | antes de UPDATE, DELETE ou TRUNCATE | fatos e versões são imutáveis (DB4) |
+| `forbid_mutation` | todas as tabelas deste arquivo, exceto `po_change_requests` (✅ nas já criadas) | antes de UPDATE, DELETE ou TRUNCATE | fatos e versões são imutáveis (DB4) |
 | `write_once` | `po_change_requests` | antes de UPDATE | só permite preencher a decisão uma vez |
-| `require_available_record` | `supplier_messages`, `po_confirmations`, `receipts` | antes de INSERT | R28 |
-| `check_offer_origin` | `offers` | antes de INSERT | produto do item cotado = produto da oferta; fornecedor da fonte = fornecedor da oferta; a substituída é do mesmo item de fornecedor |
+| `require_available_record` | `supplier_messages` ✅, `po_confirmations`, `receipts` | antes de INSERT | R28 |
+| `check_offer_origin` ✅ | `offers` | antes de INSERT | produto do item cotado = produto da oferta; a fonte é mensagem `INBOUND` do fornecedor da oferta; a oferta não é anterior à mensagem; a substituída é do mesmo item de fornecedor |
 | `check_proposal_item` | `proposal_items` | antes de INSERT | produto = produto da oferta; fornecedor da oferta = fornecedor da proposta; oferta `VALID`; execução da política do mesmo produto |
 | `check_new_version` | `proposal_versions` | antes de INSERT | a anterior é da mesma proposta, não tem decisão e `version_no` é o seguinte (P8) |
 | `version_requires_items` | `proposal_versions` | depois de INSERT, adiada até o COMMIT | versão sem item é recusada |
@@ -401,7 +405,7 @@ No incremento 3, o ledger ganha o tipo `RECEIPT` com a coluna `stock_movements.r
 | `proposal_version_status` | status da versão | precedência abaixo |
 | `po_line_status` | pedido, confirmado, aceito, avariado, cancelado, pendente, data prevista | SQL abaixo |
 | `purchase_order_status` | status do pedido | a partir das linhas |
-| `quote_request_status` | `OPEN`, `ANSWERED` ou `EXPIRED` | mensagem `INBOUND` ligada; prazo × agora |
+| `quote_request_status` ✅ | `OPEN`, `ANSWERED` ou `EXPIRED` | mensagem `INBOUND` ligada; prazo × agora |
 | `occurrences` | avaria no recebimento e atraso de entrega | `damaged_qty > 0`; `expected_on` < hoje com pendente > 0 |
 
 Cobranças ao fornecedor não são uma tabela própria: são mensagens `OUTBOUND` ligadas ao pedido.
@@ -506,8 +510,8 @@ Além dos gerados por `PRIMARY KEY` e `UNIQUE`:
 | Índice | Serve a |
 |---|---|
 | `policy_runs (product_id, computed_at)` ✅ | última execução da política por produto |
-| `offers (quote_request_item_id)`; `offers (supplier_product_id, valid_until)` | ofertas de uma cotação; ofertas válidas |
-| `supplier_messages (quote_request_id)`; `supplier_messages (purchase_order_id)` | conversa de uma cotação ou pedido |
+| `offers (quote_request_item_id)`; `offers (supplier_product_id, valid_until)` ✅ | ofertas de uma cotação; ofertas válidas |
+| `supplier_messages (quote_request_id)` ✅; `supplier_messages (purchase_order_id)` | conversa de uma cotação ou pedido |
 | `proposal_items (offer_id)`; `proposal_items (policy_run_id)` | rastrear evidências |
 | `execution_attempts (approval_decision_id, attempted_at)` | última tentativa |
 | `po_confirmations (po_line_id, recorded_at)` | confirmação vigente |
@@ -519,8 +523,8 @@ Além dos gerados por `PRIMARY KEY` e `UNIQUE`:
 | Papel | Permissões |
 |---|---|
 | `merc_domain` | INSERT em todas as tabelas deste arquivo; UPDATE só em `decision`, `decided_by` e `decided_at` de `po_change_requests` |
-| `merc_replenishment_agent` | em `replenishment_view`: política vigente da loja e execuções da política (`current_store_policies` e `policy_runs` ✅), ofertas normalizadas (**sem** o texto das mensagens), status de cotações, linhas, totais e status de propostas, `po_line_status`, ocorrências |
-| `merc_supplier_agent` | em `supplier_view`: cotações e itens, mensagens **com** texto bruto, ofertas, documentos e trechos, `po_line_status` dos pedidos do fornecedor |
+| `merc_replenishment_agent` | em `replenishment_view`: política vigente da loja e execuções da política (`current_store_policies` e `policy_runs` ✅), cotações com status e ofertas normalizadas (**sem** o texto das mensagens nem as notas do veredito) ✅, linhas, totais e status de propostas, `po_line_status`, ocorrências |
+| `merc_supplier_agent` | em `supplier_view`: cotações e itens, mensagens **com** texto bruto e ofertas ✅, documentos e trechos, `po_line_status` dos pedidos do fornecedor |
 
 Decisões humanas (`approval_decisions` e a decisão de `po_change_requests`) só entram pela interface de aprovação, ou pelo aprovador simulado na avaliação; nenhuma ferramenta de agente as cria.
 

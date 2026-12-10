@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="590" viewBox="0 0 680 590" role="img">
-  <title>Modelo DDD do que já existe: Simulação, Estoque e Reposição</title>
-  <desc>A Simulação chama o Estoque pela interface do InventoryService. No Estoque, InventoryService usa InventoryRepository; Sale contém um ou mais SaleLine; cada item e cada ajuste geram um StockMovement; StockBalance é a soma dos movimentos. Na Reposição, ReplenishmentReview usa ReplenishmentRepository, que lê o registro do Estoque e grava cada PolicyRun.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="716" viewBox="0 0 680 716" role="img">
+  <title>Modelo DDD do que já existe: Simulação, Estoque, Reposição e Fornecimento</title>
+  <desc>A Simulação chama o Estoque pela interface do InventoryService. No Estoque, InventoryService usa InventoryRepository; Sale contém um ou mais SaleLine; cada item e cada ajuste geram um StockMovement; StockBalance é a soma dos movimentos. Na Reposição, ReplenishmentReview usa ReplenishmentRepository, que lê o registro do Estoque e grava cada PolicyRun. No Fornecimento, a SupplierMessage responde a uma QuoteRequest e cada Offer guarda a mensagem de origem.</desc>
   <style>
     text { font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; dominant-baseline: central; }
     .th { font-size: 14px; font-weight: 600; fill: #2C2C2A; }
@@ -21,9 +21,9 @@
       <path d="M2 1L8 5L2 9" fill="none" stroke="#2C2C2A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect width="680" height="590" fill="#FFFFFF"/>
+  <rect width="680" height="716" fill="#FFFFFF"/>
 
-  <rect class="system" x="10" y="10" width="660" height="568" rx="14"/>
+  <rect class="system" x="10" y="10" width="660" height="694" rx="14"/>
   <text class="th" x="24" y="28">Mercearia autônoma · modelo DDD do que já existe</text>
   <rect class="module" x="24" y="44" width="170" height="382" rx="10"/>
   <text class="th mid" x="109" y="58">Simulação</text>
@@ -165,4 +165,34 @@
   <!-- Reposição lê o registro do Estoque -->
   <line class="arr" x1="445" y1="452" x2="445" y2="428" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
   <text class="ts" x="453" y="440">lê o registro da loja</text>
+
+  <!-- Fornecimento -->
+  <rect class="module" x="24" y="578" width="636" height="112" rx="10"/>
+  <text class="th mid" x="342" y="592">Fornecimento</text>
+
+  <rect class="box" x="36" y="604" width="170" height="72"/>
+  <line class="sep" x1="36" y1="640" x2="206" y2="640"/>
+  <text class="st mid" x="121" y="615">«entity»</text>
+  <text class="th mid" x="121" y="630">QuoteRequest</text>
+  <text class="ts mid" x="121" y="652">external_ref</text>
+  <text class="ts mid" x="121" y="666">itens (1..*)</text>
+
+  <rect class="box" x="250" y="604" width="190" height="72"/>
+  <line class="sep" x1="250" y1="640" x2="440" y2="640"/>
+  <text class="st mid" x="345" y="615">«entity»</text>
+  <text class="th mid" x="345" y="630">SupplierMessage</text>
+  <text class="ts mid" x="345" y="652">direction · body</text>
+  <text class="ts mid" x="345" y="666">external_message_id</text>
+
+  <rect class="box" x="484" y="604" width="164" height="72"/>
+  <line class="sep" x1="484" y1="640" x2="648" y2="640"/>
+  <text class="st mid" x="566" y="615">«entity»</text>
+  <text class="th mid" x="566" y="630">Offer</text>
+  <text class="ts mid" x="566" y="652">unit_price · verdict</text>
+  <text class="ts mid" x="566" y="666">substitui (0..1)</text>
+
+  <line class="arr" x1="250" y1="640" x2="208" y2="640" marker-end="url(#arrow)"/>
+  <text class="ts" x="212" y="630">0..1</text>
+  <line class="arr" x1="484" y1="640" x2="442" y2="640" marker-end="url(#arrow)"/>
+  <text class="ts" x="448" y="630">1</text>
 </svg>
